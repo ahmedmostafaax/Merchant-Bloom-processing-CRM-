@@ -1,0 +1,6 @@
+processor,mid,location,partner,split_pct,house_approved
+Alpha,001,East,A,40,no
+Beta,001,West,B,30,no
+Beta,002,South,,,no
+Beta,003,North,B,0,no
+Beta,004,Center,,,yes

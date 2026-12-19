@@ -1,0 +1,6 @@
+reference,period,net_cents,account,provider
+B1,202611,20000,001,Beta
+B2,202611,5000,002,Beta
+B3,202611,4000,003,Beta
+B4,202611,3000,004,Beta
+B5,202611,1000,999,Beta

@@ -1,0 +1,36 @@
+{
+  "name": "merchant-bloom-crm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Merchant Bloom processing CRM - Phase A pilot (A1-A8), synthetic data only",
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 node server/dev.js",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build web",
+    "start": "node server/index.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "pg": "node scripts/pg.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "fast-xml-parser": "^5.12.1",
+    "next": "15.5.31",
+    "pg": "^8.13.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ssh2-sftp-client": "^13.0.1"
+  },
+  "devDependencies": {
+    "embedded-postgres": "19.0.0-beta.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.5.31"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "postcss": "8.5.35"
+  }
+}

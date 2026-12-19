@@ -1,0 +1,8 @@
+node_modules/
+.next/
+web/.next/
+.env
+*.dump
+*.log
+.DS_Store
+pgdata/

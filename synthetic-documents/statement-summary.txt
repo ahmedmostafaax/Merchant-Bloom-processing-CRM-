@@ -1,0 +1,6 @@
+NOVEMBER STATEMENT SUMMARY - SYNTHETIC TEST DOCUMENT
+Merchant: Riverside Hospitality Group LLC (dba Riverside Group)
+Processor: Alpha   MID: 001   Period: 2026-11
+
+This file is synthetic. It contains no real merchant, cardholder or bank data.
+It exists so the pilot has a document to preview with row-level access checks.
