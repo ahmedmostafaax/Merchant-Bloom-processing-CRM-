@@ -60,7 +60,7 @@ export default function CostsPage() {
       <div className="card">
         <h2>By location</h2>
         {!summary ? <TableSkeleton /> : summary.locations.length === 0 ? <Empty>No income or cost recorded for {month}.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Location</th><th className="num">Merchants</th><th className="num">Income</th><th className="num">Cost</th><th className="num">Net</th><th className="num">Cost share</th><th className="num">Cost / merchant</th><th className="num">Minutes</th></tr></thead>
             <tbody>
               {summary.locations.map((l) => (
@@ -76,7 +76,7 @@ export default function CostsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {summary && Object.keys(summary.by_kind).length ? (
           <p className="small muted">By kind: {Object.entries(summary.by_kind).map(([k, v]) => `${k.replace(/_/g, ' ')} ${usd(v)}`).join(' · ')}</p>
@@ -125,7 +125,7 @@ export default function CostsPage() {
           })}>Save cost</button></div>
         </div>
         {costs.length === 0 ? <Empty>No costs recorded for {month}.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Date</th><th>Location</th><th>Merchant</th><th>Kind</th><th className="num">Amount</th><th className="num">Minutes</th><th>Note</th></tr></thead>
             <tbody>
               {costs.map((c) => (
@@ -140,7 +140,7 @@ export default function CostsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -173,7 +173,7 @@ export default function CostsPage() {
             <p className="small muted">
               By reason: {Object.entries(exits.by_reason).map(([k, v]) => `${k} (${v})`).join(' · ')} · by outcome: {Object.entries(exits.by_outcome).map(([k, v]) => `${k} (${v})`).join(' · ')}
             </p>
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Date</th><th>Merchant</th><th>Location</th><th>Reason</th><th>Outcome</th><th>Notes</th></tr></thead>
               <tbody>
                 {exits.exits.map((e) => (
@@ -187,7 +187,7 @@ export default function CostsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </>
         )}
       </div>

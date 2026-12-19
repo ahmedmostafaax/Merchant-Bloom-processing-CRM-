@@ -118,7 +118,7 @@ export default function AccountsPage() {
 
       <div className="card">
         {!rows ? <TableSkeleton /> : rows.length === 0 ? <Empty>No accounts in your scope.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead>
               <tr>
                 <th>Processor</th><th>MID</th><th>Business</th><th>Location</th>
@@ -139,7 +139,7 @@ export default function AccountsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {rows ? <p className="small muted" style={{ marginTop: 10 }}>{rows.length} account(s) in scope.</p> : null}
       </div>

@@ -115,7 +115,7 @@ export default function ImportsPage() {
               : 'Every required field is filled.'}
             {preview.detected.unmapped_headers.length ? ` Not used: ${preview.detected.unmapped_headers.join(', ')}.` : ''}
           </p>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Our field</th><th>Column in this file</th></tr></thead>
             <tbody>
               {Object.keys(mapping).map((field) => (
@@ -130,21 +130,21 @@ export default function ImportsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <div className="row" style={{ marginTop: 10 }}>
             <div className="tight"><button type="button" onClick={saveMapping}>Save this mapping for {provider}</button></div>
             {mappingSaved ? <span className="small muted">Saved as version {mappingSaved.version}.</span> : null}
           </div>
           <details style={{ marginTop: 8 }}>
             <summary className="small">First rows as read</summary>
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr>{preview.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {preview.sample.map((row, i) => (
                   <tr key={i}>{preview.headers.map((h) => <td key={h} className="small">{row[h]}</td>)}</tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </details>
         </div>
       ) : null}
@@ -157,7 +157,7 @@ export default function ImportsPage() {
             {result.summary ? ` · ${JSON.stringify(result.summary)}` : ''}
           </p>
           {result.rows.length ? (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Row</th><th>Line</th><th>Status</th><th>Message</th></tr></thead>
               <tbody>
                 {result.rows.map((r) => (
@@ -167,7 +167,7 @@ export default function ImportsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           ) : <Empty>Nothing was added by this file.</Empty>}
         </div>
       ) : null}
@@ -175,7 +175,7 @@ export default function ImportsPage() {
       <div className="card">
         <h2>Import history</h2>
         {!batches ? <TableSkeleton /> : batches.length === 0 ? <Empty>No files imported yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Type</th><th>File</th><th className="num">Rows</th><th>Status</th><th>By</th><th></th></tr></thead>
             <tbody>
               {history.visible.map((b) => (
@@ -190,7 +190,7 @@ export default function ImportsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {batches && batches.length ? (
           <ShowMore remaining={history.remaining} shown={history.shown} total={history.total} onClick={history.showMore} />
@@ -203,7 +203,7 @@ export default function ImportsPage() {
             <h2>Batch {detail.batch.filename}</h2>
             <button className="small" onClick={() => setDetail(null)}>Close</button>
           </div>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Row</th><th>Line</th><th>Status</th><th>Message</th></tr></thead>
             <tbody>
               {detail.rows.map((r) => (
@@ -213,7 +213,7 @@ export default function ImportsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
     </Page>

@@ -75,14 +75,14 @@ export default function OpsPage() {
           <div className="card">
             <h2>Recent checks</h2>
             {status.checks.length === 0 ? <Empty>No checks recorded yet.</Empty> : (
-              <table>
+              <div className="table-wrap"><table>
                 <thead><tr><th>When</th><th>Kind</th><th>Result</th><th>Detail</th></tr></thead>
                 <tbody>
                   {status.checks.map((c, i) => (
                     <tr key={i}><td className="small">{stamp(c.at)}</td><td>{c.kind}</td><td><Badge value={c.ok ? 'ok' : 'bad'} /></td><td className="small">{c.detail}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
 

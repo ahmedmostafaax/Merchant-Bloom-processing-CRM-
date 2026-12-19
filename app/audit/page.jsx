@@ -18,7 +18,7 @@ export default function AuditPage() {
       <Err error={error} />
       <div className="card">
         {!entries ? <TableSkeleton /> : entries.length === 0 ? <Empty>No audit entries yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Entity</th><th>Note</th></tr></thead>
             <tbody>
               {log.visible.map((e) => (
@@ -31,7 +31,7 @@ export default function AuditPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
           <ShowMore remaining={log.remaining} shown={log.shown} total={log.total} onClick={log.showMore} />
       </div>

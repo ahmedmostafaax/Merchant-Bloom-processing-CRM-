@@ -81,7 +81,7 @@ export default function AuditsPage() {
           })}>Check statement</button></div>
         </div>
         {!reviews ? <TableSkeleton /> : reviews.reviews.length === 0 ? <Empty>No statements checked yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th>Processor</th><th className="num">Expected</th><th className="num">Charged</th><th className="num">Variance</th><th>Status</th></tr></thead>
             <tbody>
               {reviews.reviews.map((r) => (
@@ -94,7 +94,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -121,7 +121,7 @@ export default function AuditsPage() {
         </div>
 
         {!audits ? <TableSkeleton /> : audits.audits.length === 0 ? <Empty>Nothing audited yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th>Processor</th><th>Item</th><th className="num">Difference</th><th className="num">Flagged</th><th className="num">Recovered</th><th className="num">Open</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {audits.audits.map((a) => (
@@ -136,7 +136,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
 
         {recovery.id ? (
@@ -178,7 +178,7 @@ export default function AuditsPage() {
           </div>
         ) : null}
         {!incidents ? <TableSkeleton /> : incidents.incidents.length === 0 ? <Empty>No incidents recorded.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>First quiet month</th><th>Processor</th><th className="num">Accounts</th><th>Status</th><th>MIDs</th><th></th></tr></thead>
             <tbody>
               {incidents.incidents.map((i) => (
@@ -194,7 +194,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 

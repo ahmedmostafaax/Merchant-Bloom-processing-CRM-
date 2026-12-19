@@ -82,7 +82,7 @@ export default function DepositsPage() {
       <div className="card">
         <h2>Reconciliation by processor and month</h2>
         {!data ? <TableSkeleton /> : data.reconciliations.length === 0 ? <Empty>No residual lines to reconcile yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>Month</th><th className="num">Expected</th><th className="num">Applied</th><th className="num">Gap</th><th>Holds</th></tr></thead>
             <tbody>
               {data.reconciliations.map((r) => (
@@ -99,14 +99,14 @@ export default function DepositsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
       <div className="card">
         <h2>Deposits received</h2>
         {!data ? <TableSkeleton /> : data.deposits.length === 0 ? <Empty>No deposits imported.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>Month</th><th>Reference</th><th className="num">Amount</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {data.deposits.map((d) => (
@@ -118,7 +118,7 @@ export default function DepositsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <p className="small muted" style={{ marginTop: 8 }}>Applying a deposit twice is safe: the second call reports the same numbers and changes nothing.</p>
       </div>
@@ -149,7 +149,7 @@ export default function DepositsPage() {
             </div>
           ) : null}
           {holds.length === 0 ? <Empty>No holds recorded.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Kind</th><th>Month</th><th className="num">Amount</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {holds.map((h) => (
@@ -161,7 +161,7 @@ export default function DepositsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -188,7 +188,7 @@ export default function DepositsPage() {
           </p>
           <h3>Released</h3>
           {payouts.length === 0 ? <Empty>Nothing released yet.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Partner</th><th>Month</th><th className="num">Amount</th><th>When</th></tr></thead>
               <tbody>
                 {payouts.map((p) => (
@@ -199,7 +199,7 @@ export default function DepositsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

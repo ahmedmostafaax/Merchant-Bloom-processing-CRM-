@@ -75,7 +75,7 @@ export default function PlanningPage() {
         </div>
 
         {!sims ? <TableSkeleton /> : sims.simulations.length === 0 ? <Empty>No simulations yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Created</th><th>Kind</th><th>Change</th><th className="num">Base</th><th className="num">Now</th><th className="num">After</th><th className="num">Delta</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {sims.simulations.map((s) => (
@@ -100,10 +100,10 @@ export default function PlanningPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {openSim ? (
-          <table style={{ marginTop: 10 }}>
+          <div className="table-wrap"><table style={{ marginTop: 10 }}>
             <thead><tr><th>Month</th><th className="num">Base</th><th className="num">Now</th><th className="num">After</th><th className="num">Delta</th></tr></thead>
             <tbody>
               {(sims.simulations.find((s) => s.id === openSim)?.result.months || []).map((m) => (
@@ -116,7 +116,7 @@ export default function PlanningPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : null}
       </div>
 
@@ -147,7 +147,7 @@ export default function PlanningPage() {
 
         {!plan ? <TableSkeleton /> : (
           <>
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Scope</th><th>Key</th><th>Standby</th><th>Fallback</th><th>Steps</th><th>Ready</th><th>Last rehearsal</th><th></th></tr></thead>
               <tbody>
                 {plan.plans.map((p) => (
@@ -165,14 +165,14 @@ export default function PlanningPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             {plan.plans.some((p) => !p.ready) ? (
               <p className="small muted">
                 Gaps: {plan.plans.filter((p) => !p.ready).map((p) => `${p.key} (${p.gaps.join(', ')})`).join('; ')}.
               </p>
             ) : null}
             <h3>Processor coverage</h3>
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Processor</th><th>Has a plan</th><th>Ready</th></tr></thead>
               <tbody>
                 {plan.processor_coverage.map((p) => (
@@ -183,7 +183,7 @@ export default function PlanningPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </>
         )}
       </div>

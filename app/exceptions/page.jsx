@@ -85,7 +85,7 @@ export default function ExceptionsPage() {
 
       <div className="card" style={{ marginTop: 16 }}>
         {!data ? <TableSkeleton /> : data.exceptions.length === 0 ? <Empty>No exceptions. The book is clean.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Type</th><th>Processor</th><th>MID</th><th>Month</th><th className="num">Amount</th><th>Status</th><th>Why</th><th></th></tr></thead>
             <tbody>
               {queue.visible.map((e) => (
@@ -116,7 +116,7 @@ export default function ExceptionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
           <ShowMore remaining={queue.remaining} shown={queue.shown} total={queue.total} onClick={queue.showMore} />
       </div>
@@ -126,7 +126,7 @@ export default function ExceptionsPage() {
             <h2>{detail.exception.type.replaceAll('_', ' ')} · {detail.exception.processor} {detail.exception.mid}</h2>
             <button className="small" onClick={() => setDetail(null)}>Close</button>
           </div>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Event</th><th>Who</th><th>Note</th></tr></thead>
             <tbody>
               {detail.events.map((ev) => (
@@ -138,7 +138,7 @@ export default function ExceptionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {canWrite ? (
             <div className="row" style={{ marginTop: 12 }}>
               <div><label>Add a note</label><input value={newNote} onChange={(e) => setNewNote(e.target.value)} /></div>

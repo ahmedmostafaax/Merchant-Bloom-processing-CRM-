@@ -23,7 +23,7 @@ export default function DocumentsPage() {
       <Err error={error} />
       <div className="card">
         {!docs ? <TableSkeleton /> : docs.length === 0 ? <Empty>No documents in your scope.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Name</th><th>Business</th><th>Type</th><th>Added</th><th></th></tr></thead>
             <tbody>
               {docs.map((d) => (
@@ -34,7 +34,7 @@ export default function DocumentsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {preview ? (

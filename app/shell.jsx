@@ -33,6 +33,7 @@ const NAV = [
 export default function Shell({ children }) {
   const [me, setMe] = useState(null);
   const [state, setState] = useState('loading');
+  const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const isLogin = pathname === '/login';
@@ -47,6 +48,9 @@ export default function Shell({ children }) {
         else setState('error');
       });
   }, [isPublic, pathname, router]);
+
+  // A phone menu closes on navigation: the next screen is the point of tapping a link.
+  useEffect(() => { setNavOpen(false); }, [pathname]);
 
   async function signOut() {
     await api('/api/auth/logout', { method: 'POST' });
@@ -103,15 +107,31 @@ export default function Shell({ children }) {
   const isOwner = me?.role === 'OWNER';
   const isStaff = isOwner || me?.role === 'EDITOR';
   return (
-    <div className="shell">
-      <aside className="sidebar">
+    <div className={`shell${navOpen ? ' nav-open' : ''}`}>
+      <header className="topbar">
+        <button className="menu-btn" onClick={() => setNavOpen((open) => !open)} aria-expanded={navOpen} aria-label="Menu">
+          <span className="menu-icon" aria-hidden="true">{navOpen ? '✕' : '☰'}</span>
+          Menu
+        </button>
+        <span className="topbar-brand">Merchant Bloom</span>
+        <span className="topbar-who">{me?.name || me?.email}</span>
+      </header>
+      <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />
+      <aside className="sidebar" id="app-nav" aria-label="Main navigation">
         <div className="brand">
           Merchant Bloom
           <small>Processing CRM · pilot</small>
         </div>
         <nav>
           {NAV.filter((n) => (!n.ownerOnly || isOwner) && (!n.staffOnly || isStaff)).map((n) => (
-            <Link key={n.href} href={n.href} className={pathname === n.href ? 'active' : ''}>{n.label}</Link>
+            <Link
+              key={n.href}
+              href={n.href}
+              className={pathname === n.href ? 'active' : ''}
+              onClick={() => setNavOpen(false)}
+            >
+              {n.label}
+            </Link>
           ))}
         </nav>
         <div className="who">

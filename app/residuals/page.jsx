@@ -71,7 +71,7 @@ export default function ResidualsPage() {
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Lines</h2>
         {!data ? <TableSkeleton /> : data.lines.length === 0 ? <Empty>No lines for this month in your scope.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>MID</th><th>Line</th><th>Kind</th><th>Reason</th><th className="num">Net</th><th>Partner</th><th className="num">Split</th></tr></thead>
             <tbody>
               {rows.visible.map((l) => (
@@ -87,7 +87,7 @@ export default function ResidualsPage() {
               ))}
               <tr><th colSpan={4}>Total</th><th className="num">{usd(data.total_cents)}</th><th colSpan={2}></th></tr>
             </tbody>
-          </table>
+          </table></div>
         )}
           <ShowMore remaining={rows.remaining} shown={rows.shown} total={rows.total} onClick={rows.showMore} />
       </div>
@@ -95,7 +95,7 @@ export default function ResidualsPage() {
       <div className="card">
         <h2>Corrections waiting for approval</h2>
         {corrections.length === 0 ? <Empty>No corrections recorded.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Requested</th><th>Line</th><th className="num">Was</th><th className="num">Becomes</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {corrections.map((c) => (
@@ -116,7 +116,7 @@ export default function ResidualsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </Page>

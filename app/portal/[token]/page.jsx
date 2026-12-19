@@ -66,14 +66,14 @@ export default function PublicPortal() {
             {!months ? <div className="skel-table">{[0, 1, 2].map((r) => <div className="skel-row" key={r}>{[3, 2, 2].map((w, c) => <span key={c} style={{ flex: `${w} 1 0`, minWidth: 0 }}><span className="skel" style={{ width: '100%', height: 12, borderRadius: 6 }} /></span>)}</div>)}</div> : months.months.length === 0 ? (
               <div className="muted small">No statements posted yet.</div>
             ) : (
-              <table>
+              <div className="table-wrap"><table>
                 <thead><tr><th>Month</th><th className="num">Lines</th><th className="num">Net residual</th></tr></thead>
                 <tbody>
                   {months.months.map((m) => (
                     <tr key={m.month}><td>{m.month}</td><td className="num">{m.lines}</td><td className="num">{usd(m.net_cents)}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
 
             {info.scopes.includes('documents') ? (
@@ -82,7 +82,7 @@ export default function PublicPortal() {
                 {!documents ? <div className="skel-table">{[0, 1].map((r) => <div className="skel-row" key={r}>{[4, 2, 2, 3].map((w, c) => <span key={c} style={{ flex: `${w} 1 0`, minWidth: 0 }}><span className="skel" style={{ width: '100%', height: 12, borderRadius: 6 }} /></span>)}</div>)}</div> : documents.documents.length === 0 ? (
                   <div className="muted small">No documents yet.</div>
                 ) : (
-                  <table>
+                  <div className="table-wrap"><table>
                     <thead><tr><th>Name</th><th>Type</th><th className="num">Size</th><th>Added</th></tr></thead>
                     <tbody>
                       {documents.documents.map((d) => (
@@ -93,7 +93,7 @@ export default function PublicPortal() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 )}
               </>
             ) : null}

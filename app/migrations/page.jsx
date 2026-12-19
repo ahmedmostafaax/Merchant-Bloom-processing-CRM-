@@ -78,7 +78,7 @@ export default function MigrationsPage() {
       <div className="card">
         <h2>Runs</h2>
         {!runs ? <TableSkeleton /> : runs.length === 0 ? <Empty>No tracker copy staged yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Processor</th><th>File</th><th>Status</th><th className="num">Rows</th><th className="num">Closes</th><th></th></tr></thead>
             <tbody>
               {runs.map((r) => (
@@ -93,7 +93,7 @@ export default function MigrationsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -113,7 +113,7 @@ export default function MigrationsPage() {
           </div>
 
           <h3>Rows</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>#</th><th>Business</th><th>MID</th><th>Location</th><th>Status</th><th>Message</th></tr></thead>
             <tbody>
               {detail.rows.map((r) => (
@@ -127,11 +127,11 @@ export default function MigrationsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <h3>Shadow closes</h3>
           {detail.shadow_closes.length === 0 ? <Empty>None yet. Two are required before commit.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Month</th><th className="num">Tracker</th><th className="num">System</th><th className="num">Delta</th><th>Note</th></tr></thead>
               <tbody>
                 {detail.shadow_closes.map((s) => (
@@ -144,7 +144,7 @@ export default function MigrationsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       ) : null}

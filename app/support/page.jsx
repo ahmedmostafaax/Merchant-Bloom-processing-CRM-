@@ -77,7 +77,7 @@ export default function SupportPage() {
       <div className="card">
         <h2>Cases</h2>
         {!cases ? <TableSkeleton /> : cases.length === 0 ? <Empty>No cases yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Subject</th><th>Merchant</th><th>Route</th><th>Priority</th><th>Target</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {cases.map((c) => (
@@ -92,7 +92,7 @@ export default function SupportPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -120,14 +120,14 @@ export default function SupportPage() {
             <div className="tight"><button className="primary" onClick={() => act(detail.case.id, 'resolve', { note })}>Resolve</button></div>
           </div>
           <h3>History</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Event</th><th>Who</th><th>Note</th></tr></thead>
             <tbody>
               {detail.events.map((e) => (
                 <tr key={e.id}><td className="small">{stamp(e.at)}</td><td>{e.kind}</td><td className="small">{e.actor_email || ''}</td><td className="small">{e.note || ''}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
 
@@ -142,7 +142,7 @@ export default function SupportPage() {
             <div className="tight"><button className="primary">Add</button></div>
           </form>
           {disputes.length === 0 ? <Empty>No disputes.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Case</th><th className="num">Amount</th><th>Due</th><th>Outcome</th></tr></thead>
               <tbody>
                 {disputes.map((d) => (
@@ -154,14 +154,14 @@ export default function SupportPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
         <div className="card">
           <h2>Equipment</h2>
           {equipment.length === 0 ? <Empty>No terminals recorded.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Serial</th><th>Merchant</th><th>Status</th><th className="num">Replacement</th><th>Exit</th></tr></thead>
               <tbody>
                 {equipment.map((e) => (
@@ -174,7 +174,7 @@ export default function SupportPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

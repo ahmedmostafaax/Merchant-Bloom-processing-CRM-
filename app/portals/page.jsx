@@ -83,7 +83,7 @@ export default function PortalsPage() {
       <div className="card">
         <h2>Links</h2>
         {!links ? <TableSkeleton /> : links.links.length === 0 ? <Empty>No links yet.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Kind</th><th>For</th><th>Scopes</th><th>Expires</th><th>State</th><th className="num">Visits</th><th>Path</th><th></th></tr></thead>
             <tbody>
               {links.links.map((l) => (
@@ -102,7 +102,7 @@ export default function PortalsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <p className="small muted">Open a link in a new tab to see exactly what the merchant or partner sees. Every visit is recorded against the link.</p>
       </div>

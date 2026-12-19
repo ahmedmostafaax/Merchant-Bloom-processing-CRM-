@@ -45,7 +45,7 @@ export default function Dashboard() {
         <div className="card">
           <h2>Residual totals by processor</h2>
           {!summary ? <TableSkeleton rows={4} cols={4} /> : summary.by_processor.length === 0 ? <Empty>No residual lines imported yet.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Month</th><th>Processor</th><th className="num">Lines</th><th className="num">Net</th></tr></thead>
               <tbody>
                 {summary.by_processor.map((r) => (
@@ -56,7 +56,7 @@ export default function Dashboard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {summary ? (
             <p className="small muted" style={{ marginTop: 10 }}>
