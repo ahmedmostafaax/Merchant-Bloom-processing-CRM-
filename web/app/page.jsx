@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { api, usd } from '../lib/api';
-import { Page, Stat, Err, Empty } from './ui';
-import OwnerActions from './owner-actions';
+import { Page, Stat, Err, Empty, TableSkeleton, PageSkeleton } from './ui';
+// The Today panel fetches its own data and sits below the fold: load it as its own chunk so the first
+// screen does not wait for it.
+const OwnerActions = dynamic(() => import('./owner-actions'), {
+  ssr: false,
+  loading: () => <div className="card"><TableSkeleton rows={3} cols={4} /></div>,
+});
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -17,7 +23,7 @@ export default function Dashboard() {
   }, []);
 
   if (error) return <Page title="Dashboard"><Err error={error.message} /></Page>;
-  if (!data) return <Page title="Dashboard"><Empty>Loading...</Empty></Page>;
+  if (!data) return <Page title="Dashboard" sub="Loading the figures for your role..."><PageSkeleton title="Dashboard" cards={4} rows={5} cols={4} heading={false} /></Page>;
 
   return (
     <Page
@@ -38,8 +44,8 @@ export default function Dashboard() {
       <div className="grid cols-2" style={{ marginTop: 16 }}>
         <div className="card">
           <h2>Residual totals by processor</h2>
-          {!summary ? <Empty>Loading...</Empty> : summary.by_processor.length === 0 ? <Empty>No residual lines imported yet.</Empty> : (
-            <table>
+          {!summary ? <TableSkeleton rows={4} cols={4} /> : summary.by_processor.length === 0 ? <Empty>No residual lines imported yet.</Empty> : (
+            <div className="table-wrap"><table>
               <thead><tr><th>Month</th><th>Processor</th><th className="num">Lines</th><th className="num">Net</th></tr></thead>
               <tbody>
                 {summary.by_processor.map((r) => (
@@ -50,7 +56,7 @@ export default function Dashboard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {summary ? (
             <p className="small muted" style={{ marginTop: 10 }}>

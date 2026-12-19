@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge } from '../ui';
+import { Page, Err, Empty, Badge, TableSkeleton, useIncremental, ShowMore } from '../ui';
 
 export default function ExceptionsPage() {
   const [data, setData] = useState(null);
+  const queue = useIncremental(data ? data.exceptions : null, 25);
   const [error, setError] = useState(null);
   const [note, setNote] = useState({});
   const [msg, setMsg] = useState('');
@@ -83,11 +84,11 @@ export default function ExceptionsPage() {
       ) : null}
 
       <div className="card" style={{ marginTop: 16 }}>
-        {!data ? <Empty>Loading...</Empty> : data.exceptions.length === 0 ? <Empty>No exceptions. The book is clean.</Empty> : (
-          <table>
+        {!data ? <TableSkeleton /> : data.exceptions.length === 0 ? <Empty>No exceptions. The book is clean.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Type</th><th>Processor</th><th>MID</th><th>Month</th><th className="num">Amount</th><th>Status</th><th>Why</th><th></th></tr></thead>
             <tbody>
-              {data.exceptions.map((e) => (
+              {queue.visible.map((e) => (
                 <tr key={e.id}>
                   <td><span className={`badge ${e.type === 'HOUSE_ACCOUNT' ? 'info' : 'warn'}`}>{e.type.replaceAll('_', ' ')}</span></td>
                   <td>{e.processor}</td>
@@ -115,8 +116,9 @@ export default function ExceptionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
+          <ShowMore remaining={queue.remaining} shown={queue.shown} total={queue.total} onClick={queue.showMore} />
       </div>
       {detail ? (
         <div className="card">
@@ -124,7 +126,7 @@ export default function ExceptionsPage() {
             <h2>{detail.exception.type.replaceAll('_', ' ')} · {detail.exception.processor} {detail.exception.mid}</h2>
             <button className="small" onClick={() => setDetail(null)}>Close</button>
           </div>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>Event</th><th>Who</th><th>Note</th></tr></thead>
             <tbody>
               {detail.events.map((ev) => (
@@ -136,7 +138,7 @@ export default function ExceptionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {canWrite ? (
             <div className="row" style={{ marginTop: 12 }}>
               <div><label>Add a note</label><input value={newNote} onChange={(e) => setNewNote(e.target.value)} /></div>

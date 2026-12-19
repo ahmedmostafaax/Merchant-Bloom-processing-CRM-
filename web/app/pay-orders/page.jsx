@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, pct } from '../../lib/api';
-import { Page, Err, Empty, Badge, Money } from '../ui';
+import { Page, Err, Empty, Badge, Money, TableSkeleton, Spinner } from '../ui';
 
 /** Older rows stored the column name as a prefix; show only what the processor actually wrote. */
 function cleanReason(reason) {
@@ -16,6 +16,7 @@ export default function PayOrdersPage() {
   const [partners, setPartners] = useState([]);
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState('');
   const [me, setMe] = useState(null);
   const [calc, setCalc] = useState({ gross: '1000.00', tier1: '40', tier2: '25' });
   const [calcOut, setCalcOut] = useState(null);
@@ -30,21 +31,25 @@ export default function PayOrdersPage() {
   }, []);
 
   async function build() {
-    setError(null); setMsg('');
+    if (busy) return;
+    setBusy('build'); setError(null); setMsg('');
     try {
       const r = await api('/api/pay-orders', { body: { month } });
       setMsg(`Draft version ${r.version.version} built from posted lines only.`);
-      load();
+      await load();
     } catch (err) { setError(err.message); }
+    finally { setBusy(''); }
   }
 
   async function publish(id) {
-    setError(null); setMsg('');
+    if (busy) return;
+    setBusy(`publish:${id}`); setError(null); setMsg('');
     try {
       await api(`/api/pay-orders/${id}/publish`, { body: {} });
       setMsg('Published. The previous version was superseded and kept.');
-      load();
+      await load();
     } catch (err) { setError(err.message); }
+    finally { setBusy(''); }
   }
 
   async function openVersion(id) {
@@ -82,7 +87,13 @@ export default function PayOrdersPage() {
             <input value={month} onChange={(e) => setMonth(e.target.value)} />
           </div>
           <div className="tight"><button onClick={load}>Load</button></div>
-          {isOwner ? <div className="tight"><button className="primary" onClick={build}>Build draft from posted lines</button></div> : null}
+          {isOwner ? (
+            <div className="tight">
+              <button className="primary" onClick={build} disabled={Boolean(busy)} aria-busy={busy === 'build' || undefined}>
+                {busy === 'build' ? <Spinner /> : null}{busy === 'build' ? 'Building...' : 'Build draft from posted lines'}
+              </button>
+            </div>
+          ) : null}
         </div>
         <p className="small muted" style={{ marginTop: 8 }}>
           Only posted lines go in. Held amounts sit in the exception queue and are never spread across partners.
@@ -91,8 +102,8 @@ export default function PayOrdersPage() {
 
       <div className="card">
         <h2>Versions for {month}</h2>
-        {!versions ? <Empty>Loading...</Empty> : versions.length === 0 ? <Empty>No pay order for this month yet.</Empty> : (
-          <table>
+        {!versions ? <TableSkeleton /> : versions.length === 0 ? <Empty>No pay order for this month yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Version</th><th>Status</th><th className="num">Basis</th><th className="num">Partners</th><th className="num">House</th><th>Effective</th><th></th></tr></thead>
             <tbody>
               {versions.map((v) => (
@@ -110,7 +121,7 @@ export default function PayOrdersPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -121,7 +132,7 @@ export default function PayOrdersPage() {
             <button className="small" onClick={() => setDetail(null)}>Close</button>
           </div>
           <h3>Terms</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Tier</th><th>Partner</th><th>Basis</th><th className="num">Share</th></tr></thead>
             <tbody>
               {detail.terms.map((t) => (
@@ -130,9 +141,9 @@ export default function PayOrdersPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <h3>Lines</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>MID</th><th>Line</th><th>Kind</th><th>Reason</th><th className="num">Gross</th><th className="num">Partner</th><th className="num">House</th></tr></thead>
             <tbody>
               {detail.lines.map((l) => (
@@ -153,7 +164,7 @@ export default function PayOrdersPage() {
                 <th className="num">{usd(detail.house_total_cents)}</th>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
 
@@ -166,7 +177,7 @@ export default function PayOrdersPage() {
           <div className="tight"><button onClick={preview}>Calculate</button></div>
         </div>
         {calcOut ? (
-          <table style={{ marginTop: 12 }}>
+          <div className="table-wrap"><table style={{ marginTop: 12 }}>
             <thead><tr><th>Tier</th><th>Basis</th><th className="num">Share</th><th className="num">Amount</th></tr></thead>
             <tbody>
               {calcOut.allocations.map((a) => (
@@ -174,7 +185,7 @@ export default function PayOrdersPage() {
               ))}
               <tr><th colSpan={3}>House</th><th className="num">{usd(calcOut.house_cents)}</th></tr>
             </tbody>
-          </table>
+          </table></div>
         ) : <Empty>Run the calculator to see the tiers split a gross amount.</Empty>}
       </div>
     </Page>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, pct, day, usd } from '../../../lib/api';
-import { Page, Err, Empty, Badge, Money } from '../../ui';
+import { Page, Err, Empty, Badge, Money, TableSkeleton } from '../../ui';
 
 export default function AccountDetail() {
   const { id } = useParams();
@@ -45,7 +45,7 @@ export default function AccountDetail() {
   }
 
   if (error && !data) return <Page title="Account"><Err error={error} /></Page>;
-  if (!data) return <Page title="Account"><Empty>Loading...</Empty></Page>;
+  if (!data) return <Page title="Account"><TableSkeleton /></Page>;
 
   const a = data.account;
   const isOwner = me?.role === 'OWNER';
@@ -62,7 +62,7 @@ export default function AccountDetail() {
       <div className="grid cols-3">
         <div className="card">
           <h2>Account</h2>
-          <table><tbody>
+          <div className="table-wrap"><table><tbody>
             <tr><th>Processor</th><td>{a.processor || <span className="muted">hidden</span>}</td></tr>
             <tr><th>MID</th><td className="mono">{a.mid || <span className="muted">hidden</span>}</td></tr>
             <tr><th>Status</th><td><Badge value={a.status} /></td></tr>
@@ -71,12 +71,12 @@ export default function AccountDetail() {
             <tr><th>Partner</th><td>{a.partner_name || <span className="badge warn">unassigned</span>}</td></tr>
             <tr><th>Split</th><td>{a.split_pct ? pct(a.split_pct) : '-'}</td></tr>
             <tr><th>Effective</th><td>{day(a.effective_from) || '-'}</td></tr>
-          </tbody></table>
+          </tbody></table></div>
         </div>
 
         <div className="card">
           <h2>Assignment history</h2>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Partner</th><th className="num">Split</th><th>From</th><th>To</th><th>Source</th></tr></thead>
             <tbody>
               {data.assignment_history.map((h) => (
@@ -89,7 +89,7 @@ export default function AccountDetail() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {isOwner ? (
             <form onSubmit={submitAssignment} style={{ marginTop: 12 }}>
               <h3>Change partner or split</h3>
@@ -121,14 +121,14 @@ export default function AccountDetail() {
         <div className="card">
           <h2>Terminals</h2>
           {data.terminals.length === 0 ? <Empty>No terminals recorded.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Serial</th><th>Model</th><th>Status</th><th>Installed</th></tr></thead>
               <tbody>
                 {data.terminals.map((t) => (
                   <tr key={t.id}><td className="mono">{t.serial}</td><td>{t.model}</td><td><Badge value={t.status} /></td><td>{day(t.installed_on)}</td></tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
 
           {data.business ? (
@@ -153,8 +153,8 @@ export default function AccountDetail() {
 
       <div className="card">
         <h2>Residual lines on this MID</h2>
-        {!residuals ? <Empty>Loading...</Empty> : residuals.lines.length === 0 ? <Empty>No residual lines posted yet.</Empty> : (
-          <table>
+        {!residuals ? <TableSkeleton /> : residuals.lines.length === 0 ? <Empty>No residual lines posted yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th>Line</th><th>Kind</th><th className="num">Net</th><th>Partner</th><th className="num">Split</th></tr></thead>
             <tbody>
               {residuals.lines.map((l) => (
@@ -169,7 +169,7 @@ export default function AccountDetail() {
               ))}
               <tr><th colSpan={3}>Total</th><th className="num">{usd(residuals.total_cents)}</th><th colSpan={2}></th></tr>
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </Page>

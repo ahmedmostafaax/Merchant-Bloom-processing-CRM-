@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, usd } from '../lib/api';
-import { Badge, Empty, Err } from './ui';
+import { Badge, Empty, Err, TableSkeleton } from './ui';
 
 export default function OwnerActions() {
   const [data, setData] = useState(null);
@@ -27,7 +27,7 @@ export default function OwnerActions() {
   }
 
   if (error) return <div className="card"><h2>Today</h2><Err error={error} /></div>;
-  if (!data) return <div className="card"><h2>Today</h2><Empty>Loading...</Empty></div>;
+  if (!data) return <div className="card"><h2>Today</h2><TableSkeleton /></div>;
 
   return (
     <div className="card">
@@ -36,7 +36,7 @@ export default function OwnerActions() {
         <span className="small muted">{data.total_actions} item(s) · {usd(data.total_amount_cents)} at stake</span>
       </div>
       {data.actions.length === 0 ? <Empty>Nothing needs you right now.</Empty> : (
-        <table>
+        <div className="table-wrap"><table>
           <thead><tr><th></th><th>What</th><th className="num">Count</th><th className="num">Money</th><th>Where</th><th></th></tr></thead>
           <tbody>
             {data.actions.map((a) => (
@@ -50,7 +50,7 @@ export default function OwnerActions() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {data.dismissed.length ? (
         <p className="small muted">

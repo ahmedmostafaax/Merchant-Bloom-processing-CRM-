@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge, Money } from '../ui';
+import { Page, Err, Empty, Badge, Money, TableSkeleton, Spinner } from '../ui';
 
 export default function DepositsPage() {
   const [data, setData] = useState(null);
@@ -12,6 +12,7 @@ export default function DepositsPage() {
   const [versions, setVersions] = useState([]);
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
   const [me, setMe] = useState(null);
   const [form, setForm] = useState({ partner_id: '', month: '2026-11' });
   const [holdForm, setHoldForm] = useState({ kind: 'TAX_FORM', processor: 'Alpha', month: '2026-11', reason: 'W-9 not received' });
@@ -60,12 +61,14 @@ export default function DepositsPage() {
   }
 
   async function release() {
-    setError(null); setMsg('');
+    if (busy) return;
+    setBusy(true); setError(null); setMsg('');
     try {
       const r = await api('/api/payouts', { body: { partner_id: form.partner_id, month: form.month } });
       setMsg(r.already_released ? 'Already released earlier: the same payout came back, no duplicate.' : `Simulated payout released: ${usd(r.payout.amount_cents)}.`);
-      load();
+      await load();
     } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
 
   const canApply = me && (me.role === 'OWNER' || me.role === 'EDITOR');
@@ -78,8 +81,8 @@ export default function DepositsPage() {
 
       <div className="card">
         <h2>Reconciliation by processor and month</h2>
-        {!data ? <Empty>Loading...</Empty> : data.reconciliations.length === 0 ? <Empty>No residual lines to reconcile yet.</Empty> : (
-          <table>
+        {!data ? <TableSkeleton /> : data.reconciliations.length === 0 ? <Empty>No residual lines to reconcile yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>Month</th><th className="num">Expected</th><th className="num">Applied</th><th className="num">Gap</th><th>Holds</th></tr></thead>
             <tbody>
               {data.reconciliations.map((r) => (
@@ -96,14 +99,14 @@ export default function DepositsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
       <div className="card">
         <h2>Deposits received</h2>
-        {!data ? <Empty>Loading...</Empty> : data.deposits.length === 0 ? <Empty>No deposits imported.</Empty> : (
-          <table>
+        {!data ? <TableSkeleton /> : data.deposits.length === 0 ? <Empty>No deposits imported.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>Month</th><th>Reference</th><th className="num">Amount</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {data.deposits.map((d) => (
@@ -115,7 +118,7 @@ export default function DepositsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <p className="small muted" style={{ marginTop: 8 }}>Applying a deposit twice is safe: the second call reports the same numbers and changes nothing.</p>
       </div>
@@ -146,7 +149,7 @@ export default function DepositsPage() {
             </div>
           ) : null}
           {holds.length === 0 ? <Empty>No holds recorded.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Kind</th><th>Month</th><th className="num">Amount</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {holds.map((h) => (
@@ -158,7 +161,7 @@ export default function DepositsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -176,14 +179,16 @@ export default function DepositsPage() {
               <label>Month</label>
               <input value={form.month} onChange={(e) => setForm({ ...form, month: e.target.value })} />
             </div>
-            <div className="tight"><button className="primary" onClick={release} disabled={!isOwner || !form.partner_id}>Release</button></div>
+            <div className="tight"><button className="primary" onClick={release} disabled={!isOwner || !form.partner_id || busy} aria-busy={busy || undefined}>
+              {busy ? <Spinner /> : null}{busy ? 'Releasing...' : 'Release'}
+            </button></div>
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>
             One release per partner and month. Published pay orders: {versions.filter((v) => v.status === 'published').length}.
           </p>
           <h3>Released</h3>
           {payouts.length === 0 ? <Empty>Nothing released yet.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Partner</th><th>Month</th><th className="num">Amount</th><th>When</th></tr></thead>
               <tbody>
                 {payouts.map((p) => (
@@ -194,7 +199,7 @@ export default function DepositsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

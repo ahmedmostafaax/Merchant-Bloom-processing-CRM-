@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, stamp } from '../../lib/api';
-import { Page, Err, Empty, Stat } from '../ui';
+import { Page, Err, Empty, Stat, TableSkeleton } from '../ui';
 
 export default function ReportsPage() {
   const [data, setData] = useState(null);
@@ -41,7 +41,7 @@ export default function ReportsPage() {
       actions={<a className="btn" href="/api/reports/cpa-export?year=2026">CPA export (no tax IDs)</a>}
     >
       <Err error={error} />
-      {!data ? <Empty>Loading...</Empty> : (
+      {!data ? <TableSkeleton /> : (
         <>
           <div className="grid cols-4">
             <Stat label="Earned" value={usd(data.balances.earned_cents)} hint="partner share, published orders" />
@@ -57,7 +57,7 @@ export default function ReportsPage() {
           <div className="grid cols-2" style={{ marginTop: 16 }}>
             <div className="card">
               <h2>Funds due vs received</h2>
-              <table>
+              <div className="table-wrap"><table>
                 <thead><tr><th>Processor</th><th>Month</th><th className="num">Due</th><th className="num">Received</th><th className="num">Gap</th></tr></thead>
                 <tbody>
                   {data.funds.map((f) => (
@@ -69,24 +69,24 @@ export default function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
 
             <div className="card">
               <h2>Cases and deadlines</h2>
-              <table><tbody>
+              <div className="table-wrap"><table><tbody>
                 <tr><th>Open cases</th><td className="num">{data.cases.open_cases}</td></tr>
                 <tr><th>Waiting on review</th><td className="num">{data.cases.needs_review}</td></tr>
                 <tr><th>Past the response target</th><td className="num">{data.cases.overdue}</td></tr>
                 <tr><th>Open disputes</th><td className="num">{data.disputes.open_disputes}</td></tr>
                 <tr><th>Disputes past deadline</th><td className="num">{data.disputes.overdue}</td></tr>
                 <tr><th>Disputed amount at risk</th><td className="num">{usd(data.disputes.at_risk_cents)}</td></tr>
-              </tbody></table>
+              </tbody></table></div>
               <h3>Missing statements</h3>
               {data.missing_statements.length === 0 ? <Empty>Every active processor has a statement for last month.</Empty> : (
-                <table><tbody>
+                <div className="table-wrap"><table><tbody>
                   {data.missing_statements.map((m) => <tr key={m.processor}><td>{m.processor}</td><td className="num">{m.accounts} account(s)</td></tr>)}
-                </tbody></table>
+                </tbody></table></div>
               )}
             </div>
           </div>
@@ -101,7 +101,7 @@ export default function ReportsPage() {
               </div>
             </div>
             {!volume ? <Empty>Pick a grouping to drill in.</Empty> : (
-              <table>
+              <div className="table-wrap"><table>
                 <thead>
                   <tr>
                     {volume.group_by === 'location' ? <><th>Business</th><th>Location</th></> : <th>Processor</th>}
@@ -120,10 +120,10 @@ export default function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
             {source ? (
-              <table style={{ marginTop: 12 }}>
+              <div className="table-wrap"><table style={{ marginTop: 12 }}>
                 <thead><tr><th>Line</th><th>Processor</th><th>MID</th><th>Kind</th><th className="num">Net</th></tr></thead>
                 <tbody>
                   {source.rows.map((s) => (
@@ -133,7 +133,7 @@ export default function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             ) : null}
           </div>
         </>

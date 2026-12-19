@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge, Ok } from '../ui';
+import { Page, Err, Badge, Ok, TableSkeleton } from '../ui';
 
 const AVAILABILITY_TONE = { yes: 'ok', no: 'bad', unverified: 'warn' };
 
@@ -139,7 +139,7 @@ export default function ProcessorsPage() {
       <Err error={error} />
       {msg ? <Ok message={msg} /> : null}
 
-      {!providers.length ? <Empty>Loading providers...</Empty> : providers.map((p) => (
+      {!providers.length ? <TableSkeleton rows={6} cols={4} /> : providers.map((p) => (
         <div className="card" key={p.key}>
           <div className="spread">
             <h2 style={{ margin: 0 }}>{p.label}</h2>
@@ -152,7 +152,7 @@ export default function ProcessorsPage() {
           </div>
           <p className="small muted">{p.proposal_note}</p>
 
-          <table>
+          <div className="table-wrap"><table>
             <tbody>
               <tr><th style={{ width: 190 }}>Rows carry the name</th><td className="mono">{p.processor_name}</td></tr>
               <tr><th>Last sync</th><td>{p.last_sync_at ? stamp(p.last_sync_at) : 'never'}</td></tr>
@@ -166,10 +166,10 @@ export default function ProcessorsPage() {
                 </td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
 
           <h3>Capability matrix</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Data</th><th>File / CSV</th><th>API</th><th>Note</th></tr></thead>
             <tbody>
               {p.capabilities.map((c) => (
@@ -185,12 +185,12 @@ export default function ProcessorsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           {p.feeds && p.feeds.length ? (
             <details style={{ marginTop: 10 }}>
               <summary className="small">Documented API endpoints used by this adapter ({p.feeds.length})</summary>
-              <table>
+              <div className="table-wrap"><table>
                 <thead><tr><th>Data</th><th>Method</th><th>Path</th><th>Params</th><th>Source</th></tr></thead>
                 <tbody>
                   {p.feeds.map((f) => (
@@ -203,7 +203,7 @@ export default function ProcessorsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               {p.feeds.some((f) => f.note) ? (
                 <ul className="small">
                   {p.feeds.filter((f) => f.note).map((f) => <li key={`n-${f.data_type}`}>{f.data_type}: {f.note}</li>)}
@@ -216,13 +216,13 @@ export default function ProcessorsPage() {
             <details style={{ marginTop: 10 }}>
               <summary className="small">SFTP file feeds (documented; {p.config?.sftp?.host ? 'configured' : 'not configured yet'})</summary>
               <p className="small muted">{p.sftp.note}</p>
-              <table>
+              <div className="table-wrap"><table>
                 <tbody>
                   {Object.entries(p.sftp.files || {}).map(([kind, path]) => (
                     <tr key={kind}><th style={{ width: 180 }}>{kind.replaceAll('_', ' ')}</th><td className="mono small">{path}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <p className="small">Needs from the client: {(p.sftp.required_config || []).join(', ')}.</p>
               {isOwner ? (
                 <div className="row" style={{ marginTop: 8 }}>
@@ -327,7 +327,7 @@ export default function ProcessorsPage() {
 
           <h3>Recent sync runs</h3>
           {!p.runs.length ? <p className="small muted">No sync has run yet.</p> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Started</th><th>Transport</th><th>Status</th><th className="num">Fetched</th><th className="num">Accepted</th><th className="num">Rejected</th><th>Reason</th></tr></thead>
               <tbody>
                 {p.runs.map((r) => (
@@ -342,7 +342,7 @@ export default function ProcessorsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {canSync ? (
             <p className="small muted">The file transport runs from Imports today: upload the provider&apos;s CSV there. The API transport has no Sync button until its configuration is complete.</p>
@@ -358,7 +358,7 @@ export default function ProcessorsPage() {
             <div><Badge value={s.entitlement_status} /> <span className="tag">{s.access_method}</span></div>
           </div>
           <p className="small muted">{s.notes}</p>
-          <table>
+          <div className="table-wrap"><table>
             <tbody>
               <tr><th style={{ width: 180 }}>Credentials needed</th><td>{s.credentials_needed || '-'}</td></tr>
               <tr><th>Latency</th><td>{s.latency_note || '-'}</td></tr>
@@ -366,9 +366,9 @@ export default function ProcessorsPage() {
               <tr><th>Cost</th><td>{s.cost_note || '-'}</td></tr>
               <tr><th>Verified</th><td>{s.verified_at ? `${stamp(s.verified_at)} · ${s.verified_by_email}` : 'not yet'}</td></tr>
             </tbody>
-          </table>
+          </table></div>
           <h3>Data available</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Data</th><th>Available</th><th>Method</th><th>Note</th></tr></thead>
             <tbody>
               {s.capabilities.map((c) => (
@@ -386,7 +386,7 @@ export default function ProcessorsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {isOwner ? (
             <div className="row" style={{ marginTop: 12 }}>
               <div style={{ flex: '0 0 140px' }}>

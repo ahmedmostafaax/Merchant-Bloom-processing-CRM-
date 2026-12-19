@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, stamp } from '../../lib/api';
-import { Page, Err, Empty } from '../ui';
+import { Page, Err, Empty, TableSkeleton } from '../ui';
 
 export default function LeadsPage() {
   const [data, setData] = useState(null);
@@ -76,8 +76,8 @@ export default function LeadsPage() {
 
       <div className="card">
         <h2>Leads</h2>
-        {!data ? <Empty>Loading...</Empty> : data.leads.length === 0 ? <Empty>No leads in your scope.</Empty> : (
-          <table>
+        {!data ? <TableSkeleton /> : data.leads.length === 0 ? <Empty>No leads in your scope.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Business</th><th>Stage</th><th>Partner</th><th>Updated</th><th></th></tr></thead>
             <tbody>
               {data.leads.map((l) => (
@@ -90,7 +90,7 @@ export default function LeadsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -116,7 +116,7 @@ export default function LeadsPage() {
               <div className="tight"><button className="primary">Record</button></div>
             </form>
           ) : null}
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>When</th><th>From</th><th>To</th><th>Reason</th><th>By</th></tr></thead>
             <tbody>
               {open.history.map((h) => (
@@ -129,7 +129,7 @@ export default function LeadsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
     </Page>

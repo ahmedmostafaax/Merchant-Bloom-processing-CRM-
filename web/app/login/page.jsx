@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '../../lib/api';
+import { Spinner } from '../ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,11 +37,11 @@ export default function LoginPage() {
         {error ? <div className="notice err">{error}</div> : null}
         <div className="field">
           <label>Email</label>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" disabled={busy} />
         </div>
         <div className="field">
           <label>Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
         </div>
         {needMfa ? (
           <div className="field">
@@ -48,7 +49,8 @@ export default function LoginPage() {
             <input value={totp} onChange={(e) => setTotp(e.target.value)} inputMode="numeric" placeholder="6 digits" />
           </div>
         ) : null}
-        <button className="primary" style={{ width: '100%', marginTop: 6 }} disabled={busy}>
+        <button className="primary" style={{ width: '100%', marginTop: 6 }} disabled={busy} aria-busy={busy || undefined}>
+          {busy ? <Spinner /> : null}
           {busy ? 'Signing in...' : 'Sign in'}
         </button>
         <div className="demo-list">

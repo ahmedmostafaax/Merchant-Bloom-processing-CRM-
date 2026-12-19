@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, pct, day } from '../../lib/api';
-import { Page, Err, Empty, Badge } from '../ui';
+import { Page, Err, Empty, Badge, TableSkeleton } from '../ui';
 
 export default function AccountsPage() {
   const [q, setQ] = useState('');
@@ -117,8 +117,8 @@ export default function AccountsPage() {
       <Err error={error} />
 
       <div className="card">
-        {!rows ? <Empty>Loading...</Empty> : rows.length === 0 ? <Empty>No accounts in your scope.</Empty> : (
-          <table>
+        {!rows ? <TableSkeleton /> : rows.length === 0 ? <Empty>No accounts in your scope.</Empty> : (
+          <div className="table-wrap"><table>
             <thead>
               <tr>
                 <th>Processor</th><th>MID</th><th>Business</th><th>Location</th>
@@ -139,7 +139,7 @@ export default function AccountsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {rows ? <p className="small muted" style={{ marginTop: 10 }}>{rows.length} account(s) in scope.</p> : null}
       </div>

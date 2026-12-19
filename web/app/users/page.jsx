@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge } from '../ui';
+import { Page, Err, Badge, TableSkeleton } from '../ui';
 
 export default function UsersPage() {
   const [users, setUsers] = useState(null);
@@ -73,8 +73,8 @@ export default function UsersPage() {
 
       <div className="card">
         <h2>Users</h2>
-        {!users ? <Empty>Loading...</Empty> : (
-          <table>
+        {!users ? <TableSkeleton /> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Email</th><th>Role</th><th>Partner</th><th>Status</th><th>MFA</th><th>Last sign-in</th><th></th></tr></thead>
             <tbody>
               {users.map((u) => (
@@ -93,7 +93,7 @@ export default function UsersPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </Page>

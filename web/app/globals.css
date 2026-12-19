@@ -128,3 +128,150 @@ pre { background: #0f1720; color: #d7e3ee; padding: 12px; border-radius: 8px; ov
 .login-card .field { margin-bottom: 12px; }
 .demo-list { font-size: 12px; color: var(--muted); margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .demo-list code { color: var(--ink-2); }
+
+/* Loading: shapes that match the content, never an empty table or a fake zero. */
+.skel {
+  display: inline-block;
+  background: linear-gradient(90deg, #e8ecf1 25%, #f3f6f9 37%, #e8ecf1 63%);
+  background-size: 400% 100%;
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skel-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+}
+.skel-table { width: 100%; }
+.skel-row { display: flex; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line, #e6e9ee); align-items: center; }
+.skel-row:last-child { border-bottom: 0; }
+.skel-row.head { padding-top: 0; }
+.skel-row > .skel { flex: 0 0 auto; }
+.spin {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+button.is-busy { opacity: 0.75; cursor: progress; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ responsive
+   Desktop is unchanged: every rule below is inside a media query. The phone gets a top bar and a
+   drawer, tables that scroll inside their card with the first column pinned, and forms that stack. */
+
+.topbar { display: none; }
+.nav-scrim { display: none; }
+
+/* Never let the page itself scroll sideways. Wide content scrolls inside its own box. */
+html, body { max-width: 100%; overflow-x: hidden; }
+.main { min-width: 0; }
+
+@media (max-width: 900px) {
+  .shell { flex-direction: column; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 40;
+    background: #10261f; color: #ffffff;
+    padding: 8px 12px; min-height: 56px;
+  }
+  .topbar-brand { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
+  .topbar-who { margin-left: auto; font-size: 12px; color: #9dbdb0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 12px;
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+  }
+  .menu-icon { font-size: 15px; line-height: 1; }
+
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 60;
+    width: 268px; max-width: 84vw;
+    transform: translateX(-102%);
+    transition: transform 0.18s ease;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+  }
+  .shell.nav-open .sidebar { transform: translateX(0); }
+  .shell.nav-open .nav-scrim {
+    display: block; position: fixed; inset: 0; z-index: 50;
+    background: rgba(8, 20, 16, 0.45);
+  }
+  .sidebar nav a { padding: 12px 10px; font-size: 15px; min-height: 44px; display: flex; align-items: center; }
+  /* The drawer scrolls through a long nav: sign-out stays pinned at the bottom of it. */
+  .sidebar { overscroll-behavior: contain; padding-bottom: 0; }
+  .sidebar .who { position: sticky; bottom: 0; background: #10261f; padding: 12px 0 16px; }
+  .sidebar .who button { min-height: 44px; padding: 0 16px; width: 100%; }
+
+  .main { padding: 16px 14px 48px; max-width: 100%; }
+  .page-title { font-size: 19px; }
+  .page-sub { font-size: 12.5px; margin-bottom: 14px; }
+  .card { padding: 14px; border-radius: 10px; }
+
+  /* Toolbars and filters: a compact, wrapping row instead of a squeezed line. */
+  .row { align-items: stretch; gap: 8px; }
+  .row > div, .row > div.tight { flex: 1 1 100%; min-width: 0; }
+  .row > div.tight > button, .row > div.tight > a { width: 100%; }
+  .spread { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .spread > .row { width: 100%; }
+
+  /* Forms: label above the field, full width, thumb-sized controls. */
+  label { font-size: 12px; }
+  input, select, textarea { font-size: 16px; min-height: 44px; padding: 10px 12px; }
+  button, .btn, a.btn { min-height: 44px; padding: 10px 14px; font-size: 14px; }
+  button.small, .btn.small, a.small { min-height: 44px; padding: 8px 12px; }
+  /* A link that is an action in a row gets a thumb-sized box, not a 14px line of text. */
+  table td a, table th a, .row a:not(.btn), .spread a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* Tables scroll inside their own card, with the first column pinned so a row still reads as a row. */
+  /* The card keeps its border and radius; the table scrolls inside its own wrapper. */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+  .table-wrap::-webkit-scrollbar { height: 7px; }
+  .table-wrap::-webkit-scrollbar-thumb { background: rgba(18, 32, 46, 0.26); border-radius: 4px; }
+  .table-wrap::-webkit-scrollbar-track { background: rgba(18, 32, 46, 0.05); }
+  .table-wrap table { min-width: 560px; }
+  .table-wrap table th:first-child, .table-wrap table td:first-child {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--card);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .table-wrap table thead th:first-child { z-index: 3; background: #fafbfd; }
+  .skel-table { min-width: 0; }
+  /* Nothing inside a narrow layout may force its container wider than the screen. */
+  .card, .grid > *, .main > *, .stack > * { min-width: 0; }
+
+  .login-wrap { padding: 16px; align-items: flex-start; padding-top: 32px; }
+  .login-card { padding: 18px; max-width: 100%; }
+  .stat { padding: 12px; }
+}
+
+@media (max-width: 560px) {
+  .grid.cols-4, .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr; gap: 10px; }
+  .page-title { font-size: 18px; }
+  .card { padding: 12px; }
+  .table-wrap table { min-width: 520px; }
+  th, td { padding: 9px 9px; }
+  .num { white-space: nowrap; }
+  .login-card h1 { font-size: 20px; }
+  .demo-list { font-size: 11px; }
+}
+
+/* Tablet: a narrower rail keeps the content readable without a drawer. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .sidebar { width: 196px; flex: 0 0 196px; padding: 16px 10px; }
+  .sidebar nav a { font-size: 13px; padding: 7px 8px; }
+  .main { padding: 20px 18px 48px; }
+}

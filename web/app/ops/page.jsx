@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge } from '../ui';
+import { Page, Err, Empty, Badge, TableSkeleton } from '../ui';
 
 export default function OpsPage() {
   const [status, setStatus] = useState(null);
@@ -42,7 +42,7 @@ export default function OpsPage() {
     <Page title="Operations" sub="Health, warnings, recovery targets and the subscriptions behind the pilot.">
       <Err error={error} />
       {msg ? <div className="notice ok">{msg}</div> : null}
-      {!status ? <Empty>Loading...</Empty> : (
+      {!status ? <TableSkeleton /> : (
         <>
           <div className="grid cols-3">
             <div className="stat">
@@ -75,14 +75,14 @@ export default function OpsPage() {
           <div className="card">
             <h2>Recent checks</h2>
             {status.checks.length === 0 ? <Empty>No checks recorded yet.</Empty> : (
-              <table>
+              <div className="table-wrap"><table>
                 <thead><tr><th>When</th><th>Kind</th><th>Result</th><th>Detail</th></tr></thead>
                 <tbody>
                   {status.checks.map((c, i) => (
                     <tr key={i}><td className="small">{stamp(c.at)}</td><td>{c.kind}</td><td><Badge value={c.ok ? 'ok' : 'bad'} /></td><td className="small">{c.detail}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
 

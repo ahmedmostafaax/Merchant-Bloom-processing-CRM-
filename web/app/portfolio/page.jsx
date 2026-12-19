@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, stamp } from '../../lib/api';
-import { Page, Err, Ok, Empty, Stat, Badge } from '../ui';
+import { Page, Err, Ok, Empty, Stat, Badge, TableSkeleton } from '../ui';
 
 export default function PortfolioPage() {
   const [deals, setDeals] = useState(null);
@@ -57,8 +57,8 @@ export default function PortfolioPage() {
 
       <div className="card">
         <h2>Deals</h2>
-        {!deals ? <Empty>Loading...</Empty> : deals.deals.length === 0 ? <Empty>No deals yet.</Empty> : (
-          <table>
+        {!deals ? <TableSkeleton /> : deals.deals.length === 0 ? <Empty>No deals yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Name</th><th>Status</th><th className="num">Cost</th><th className="num">Accounts</th><th className="num">Monthly (3m avg)</th><th className="num">Annualised</th><th className="num">Payback</th><th className="num">Multiple</th><th></th></tr></thead>
             <tbody>
               {deals.deals.map((d) => (
@@ -75,7 +75,7 @@ export default function PortfolioPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <p className="small muted">{deals ? deals.note : ''}</p>
       </div>
@@ -93,14 +93,14 @@ export default function PortfolioPage() {
             <Stat label="Terminal liability" value={usd(m.terminal_liabilities_cents)} hint={`${m.terminal_units} units in the field`} />
           </div>
           <h3>Monthly residual</h3>
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th className="num">Residual</th><th className="num">Accounts paying</th></tr></thead>
             <tbody>
               {m.months.map((row) => (
                 <tr key={row.month}><td>{row.month}</td><td className="num">{usd(row.residual_cents)}</td><td className="num">{row.accounts_paying}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <h3>Add an anonymised account</h3>
           <div className="row">
@@ -133,7 +133,7 @@ export default function PortfolioPage() {
 
           <h3>Accounts</h3>
           {detail.accounts.length === 0 ? <Empty>No accounts yet.</Empty> : (
-            <table>
+            <div className="table-wrap"><table>
               <thead><tr><th>Ref</th><th>Group</th><th>Processor</th><th className="num">Terminals</th><th>Churned</th><th>Verified</th><th></th></tr></thead>
               <tbody>
                 {detail.accounts.map((a) => (
@@ -152,7 +152,7 @@ export default function PortfolioPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
 
           <div className="row" style={{ marginTop: 12 }}>

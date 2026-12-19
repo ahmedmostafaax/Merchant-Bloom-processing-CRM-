@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, pct, stamp } from '../../lib/api';
-import { Page, Err, Empty, Badge, Money } from '../ui';
+import { Page, Err, Empty, Badge, Money, TableSkeleton, useIncremental, ShowMore } from '../ui';
 
 /** Older rows stored the column name as a prefix; show only what the processor actually wrote. */
 function cleanReason(reason) {
@@ -12,6 +12,7 @@ function cleanReason(reason) {
 export default function ResidualsPage() {
   const [month, setMonth] = useState('2026-11');
   const [data, setData] = useState(null);
+  const rows = useIncremental(data ? data.lines : null, 25);
   const [summary, setSummary] = useState(null);
   const [corrections, setCorrections] = useState([]);
   const [error, setError] = useState(null);
@@ -69,11 +70,11 @@ export default function ResidualsPage() {
 
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Lines</h2>
-        {!data ? <Empty>Loading...</Empty> : data.lines.length === 0 ? <Empty>No lines for this month in your scope.</Empty> : (
-          <table>
+        {!data ? <TableSkeleton /> : data.lines.length === 0 ? <Empty>No lines for this month in your scope.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Processor</th><th>MID</th><th>Line</th><th>Kind</th><th>Reason</th><th className="num">Net</th><th>Partner</th><th className="num">Split</th></tr></thead>
             <tbody>
-              {data.lines.map((l) => (
+              {rows.visible.map((l) => (
                 <tr key={l.id}>
                   <td>{l.processor}</td><td className="mono">{l.mid}</td>
                   <td className="mono">{l.source_line_id}</td>
@@ -86,14 +87,15 @@ export default function ResidualsPage() {
               ))}
               <tr><th colSpan={4}>Total</th><th className="num">{usd(data.total_cents)}</th><th colSpan={2}></th></tr>
             </tbody>
-          </table>
+          </table></div>
         )}
+          <ShowMore remaining={rows.remaining} shown={rows.shown} total={rows.total} onClick={rows.showMore} />
       </div>
 
       <div className="card">
         <h2>Corrections waiting for approval</h2>
         {corrections.length === 0 ? <Empty>No corrections recorded.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Requested</th><th>Line</th><th className="num">Was</th><th className="num">Becomes</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {corrections.map((c) => (
@@ -114,7 +116,7 @@ export default function ResidualsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </Page>

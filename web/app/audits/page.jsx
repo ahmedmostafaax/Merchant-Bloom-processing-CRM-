@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, usd, stamp } from '../../lib/api';
-import { Page, Err, Ok, Empty, Stat, Badge } from '../ui';
+import { Page, Err, Ok, Empty, Stat, Badge, TableSkeleton } from '../ui';
 
 const cents = (v) => Math.round(Number(v || 0) * 100);
 
@@ -80,8 +80,8 @@ export default function AuditsPage() {
             setOk('Statement checked.');
           })}>Check statement</button></div>
         </div>
-        {!reviews ? <Empty>Loading...</Empty> : reviews.reviews.length === 0 ? <Empty>No statements checked yet.</Empty> : (
-          <table>
+        {!reviews ? <TableSkeleton /> : reviews.reviews.length === 0 ? <Empty>No statements checked yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th>Processor</th><th className="num">Expected</th><th className="num">Charged</th><th className="num">Variance</th><th>Status</th></tr></thead>
             <tbody>
               {reviews.reviews.map((r) => (
@@ -94,7 +94,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -120,8 +120,8 @@ export default function AuditsPage() {
           })}>Audit</button></div>
         </div>
 
-        {!audits ? <Empty>Loading...</Empty> : audits.audits.length === 0 ? <Empty>Nothing audited yet.</Empty> : (
-          <table>
+        {!audits ? <TableSkeleton /> : audits.audits.length === 0 ? <Empty>Nothing audited yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Month</th><th>Processor</th><th>Item</th><th className="num">Difference</th><th className="num">Flagged</th><th className="num">Recovered</th><th className="num">Open</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {audits.audits.map((a) => (
@@ -136,7 +136,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
 
         {recovery.id ? (
@@ -177,8 +177,8 @@ export default function AuditsPage() {
             {feedResult.classification === 'attrition' ? ` Quiet accounts: ${feedResult.quiet_accounts.map((q) => q.mid).join(', ')}.` : ''}
           </div>
         ) : null}
-        {!incidents ? <Empty>Loading...</Empty> : incidents.incidents.length === 0 ? <Empty>No incidents recorded.</Empty> : (
-          <table>
+        {!incidents ? <TableSkeleton /> : incidents.incidents.length === 0 ? <Empty>No incidents recorded.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>First quiet month</th><th>Processor</th><th className="num">Accounts</th><th>Status</th><th>MIDs</th><th></th></tr></thead>
             <tbody>
               {incidents.incidents.map((i) => (
@@ -194,7 +194,7 @@ export default function AuditsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -219,7 +219,7 @@ export default function AuditsPage() {
             setOk('Draft prepared. Copy it out and send it yourself.');
           })}>Draft reply</button></div>
         </div>
-        {!drafts ? <Empty>Loading...</Empty> : drafts.drafts.length === 0 ? <Empty>No drafts yet.</Empty> : drafts.drafts.map((d) => (
+        {!drafts ? <TableSkeleton /> : drafts.drafts.length === 0 ? <Empty>No drafts yet.</Empty> : drafts.drafts.map((d) => (
           <div key={d.id} className="card" style={{ background: '#faf9f6' }}>
             <div className="spread">
               <b>{d.subject || d.kind}</b>

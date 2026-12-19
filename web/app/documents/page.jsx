@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, stamp } from '../../lib/api';
-import { Page, Err, Empty } from '../ui';
+import { Page, Err, Empty, TableSkeleton } from '../ui';
 
 export default function DocumentsPage() {
   const [docs, setDocs] = useState(null);
@@ -22,8 +22,8 @@ export default function DocumentsPage() {
     <Page title="Documents" sub="The pilot stores references to synthetic files only. A partner sees the documents on its own accounts, nothing else.">
       <Err error={error} />
       <div className="card">
-        {!docs ? <Empty>Loading...</Empty> : docs.length === 0 ? <Empty>No documents in your scope.</Empty> : (
-          <table>
+        {!docs ? <TableSkeleton /> : docs.length === 0 ? <Empty>No documents in your scope.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Name</th><th>Business</th><th>Type</th><th>Added</th><th></th></tr></thead>
             <tbody>
               {docs.map((d) => (
@@ -34,7 +34,7 @@ export default function DocumentsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {preview ? (

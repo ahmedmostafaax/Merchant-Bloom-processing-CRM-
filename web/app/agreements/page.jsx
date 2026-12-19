@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api, stamp, day } from '../../lib/api';
-import { Page, Err, Empty, Badge } from '../ui';
+import { Page, Err, Empty, Badge, TableSkeleton } from '../ui';
 
 export default function AgreementsPage() {
   const [agreements, setAgreements] = useState(null);
@@ -118,8 +118,8 @@ export default function AgreementsPage() {
 
       <div className="card">
         <h2>Agreements</h2>
-        {!agreements ? <Empty>Loading...</Empty> : agreements.length === 0 ? <Empty>No agreements yet.</Empty> : (
-          <table>
+        {!agreements ? <TableSkeleton /> : agreements.length === 0 ? <Empty>No agreements yet.</Empty> : (
+          <div className="table-wrap"><table>
             <thead><tr><th>Business</th><th>Version</th><th>Status</th><th>Envelope</th><th>Signed</th><th>Verified</th><th></th></tr></thead>
             <tbody>
               {agreements.map((a) => (
@@ -138,7 +138,7 @@ export default function AgreementsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -163,7 +163,7 @@ export default function AgreementsPage() {
           </form>
         ) : null}
         {docs.length === 0 ? <Empty>No protected documents in your scope.</Empty> : (
-          <table>
+          <div className="table-wrap"><table>
             <thead><tr><th>Name</th><th>Kind</th><th>Business</th><th>Stored</th><th></th></tr></thead>
             <tbody>
               {docs.map((d) => (
@@ -185,7 +185,7 @@ export default function AgreementsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {preview ? (
           <div style={{ marginTop: 12 }}>
