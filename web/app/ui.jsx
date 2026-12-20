@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { usd } from '../lib/api';
 
@@ -19,14 +20,16 @@ export function Page({ title, sub, actions, children }) {
   );
 }
 
-export function Stat({ label, value, hint }) {
-  return (
+export function Stat({ label, value, hint, href }) {
+  const body = (
     <div className="stat">
       <div className="label">{label}</div>
       <div className="value">{value}</div>
       {hint ? <div className="hint">{hint}</div> : null}
     </div>
   );
+  // A figure an owner wants to act on is also the way to the page that acts on it.
+  return href ? <Link href={href} className="stat-link">{body}</Link> : body;
 }
 
 export function Money({ cents }) {

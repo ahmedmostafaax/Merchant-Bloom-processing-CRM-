@@ -1,12 +1,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pool, one, many } from '../server/db.js';
+import { pool, one, many, withAdvisoryLock } from '../server/db.js';
 import { migrate } from './migrate.js';
 import { hashPassword } from '../server/auth.js';
 import { importAccounts } from '../server/domain/imports.js';
 
 const SEED_DIR = path.resolve(process.cwd(), 'seeds');
-const PASSWORD = process.env.SEED_PASSWORD || 'Bloom-Demo-2026!';
+const MIN_PASSWORD = 12;
+
+/**
+ * The seed creates the demo accounts with a password the operator chooses. There is no default: a
+ * deployment that shipped a known password would hand the owner role to anyone who read the docs.
+ * Seeding a production database is refused as well, because the only reason to do it there is the
+ * synthetic demo deployment, and that has to be asked for deliberately.
+ */
+export function assertSeedAllowed(env = process.env) {
+  const password = String(env.SEED_PASSWORD || '');
+  if (!password.trim()) {
+    throw new Error('SEED_PASSWORD must be set: the demo seed has no default password. Choose 12 or more characters, the same rule every account gets.');
+  }
+  if (password.length < MIN_PASSWORD) {
+    throw new Error(`SEED_PASSWORD must be at least ${MIN_PASSWORD} characters, the same rule every account gets.`);
+  }
+  if (env.NODE_ENV === 'production' && env.SEED_ALLOW_IN_PRODUCTION !== 'true') {
+    throw new Error('Refusing to seed in production: a deployment must never come up with a demo owner account. For the synthetic demo deployment only, set SEED_ALLOW_IN_PRODUCTION=true alongside SEED_DEMO=true and a SEED_PASSWORD you chose.');
+  }
+  return password;
+}
 
 const TABLES = ['payouts', 'holds', 'deposit_applications', 'deposits', 'pay_order_lines', 'pay_order_terms',
   'pay_order_versions', 'corrections', 'residual_lines', 'import_rows', 'import_batches', 'exceptions',
@@ -23,16 +43,24 @@ async function reset() {
   await pool.query(`truncate ${rows.map((r) => `"${r.tablename}"`).join(', ')} restart identity cascade`);
 }
 
-async function createUser({ email, name, role, partnerId = null, mfa = false }) {
+async function createUserWith(password, { email, name, role, partnerId = null, mfa = false }) {
   const row = await one(
     `insert into users (email, name, role, partner_id, password_hash, mfa_secret)
      values ($1,$2,$3,$4,$5,$6) returning *`,
-    [email, name, role, partnerId, hashPassword(PASSWORD), null],
+    [email, name, role, partnerId, hashPassword(password), null],
   );
   return row;
 }
 
-export async function seed({ resetFirst = false, accountsCsv = true } = {}) {
+export async function seed(opts = {}) {
+  const password = assertSeedAllowed();
+  // Two instances booting with SEED_DEMO=true at the same moment must not both seed: the check for
+  // existing users and the inserts that follow it have to be one step.
+  return withAdvisoryLock('merchant-bloom:seed', () => seedLocked(password, opts));
+}
+
+async function seedLocked(password, { resetFirst = false, accountsCsv = true } = {}) {
+  const createUser = (user) => createUserWith(password, user);
   await migrate({ silent: true });
   const existing = await one('select count(*)::int as n from users');
   if (existing.n > 0 && !resetFirst) {
@@ -149,7 +177,6 @@ export async function seed({ resetFirst = false, accountsCsv = true } = {}) {
 
   return {
     users: { owner: owner.email, editor: editor.email, isoA: isoA.email, isoB: isoB.email, referral: referral.email },
-    password: PASSWORD,
     accounts_import: importResult.summary,
   };
 }

@@ -41,13 +41,19 @@ export function formatUsd(cents) {
 /**
  * Apply a percentage to an integer-cents amount, rounding half up to the cent.
  * Percent may carry up to 4 decimals (e.g. 33.3333).
+ *
+ * Rounding is symmetric around zero: half a cent away from zero on a negative amount too. Truncating
+ * a negative result toward zero would quietly keep a cent on every negative line (an adjustment, a
+ * reversal), and a partner share that is meant to mirror the house share would not add up.
  */
 export function applyPct(cents, pct) {
   const pctScaled = Math.round(Number(pct) * 10000); // percent * 10000
   const num = BigInt(Math.trunc(cents)) * BigInt(pctScaled);
   const den = 1000000n; // 100 (percent) * 10000
-  const q = num / den;
-  const r = num % den;
-  const rounded = r * 2n >= den ? q + 1n : q;
-  return Number(rounded);
+  const negative = num < 0n;
+  const abs = negative ? -num : num;
+  let q = abs / den;
+  const r = abs % den;
+  if (r * 2n >= den) q += 1n;
+  return Number(negative ? -q : q);
 }

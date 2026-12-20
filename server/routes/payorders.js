@@ -106,6 +106,9 @@ router.post('/', requireAuth, requireCapability(can.publishPayOrders, 'Only the 
   const extraTiers = (req.body?.tiers || []).map((t, i) => ({ ...t, seq: i + 2 }));
 
   const result = await withTx(async (tx) => {
+    // One builder per month at a time: two instances building at once would both read the same
+    // highest version and race for the same number.
+    await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`payorder:${month}`]);
     const monthStart = `${month}-01`;
     const info = await tx.query(
       `select date_trunc('month', $1::date)::date as start,
@@ -244,6 +247,9 @@ router.post('/:id/publish', requireAuth, requireCapability(can.publishPayOrders,
     const v = cur.rows[0];
     if (!v) throw new HttpError(404, 'Pay order version not found');
     if (v.status !== 'draft') throw new HttpError(400, `Version is already ${v.status}`);
+    // One publisher per month at a time. Two different drafts published at the same instant would
+    // each supersede the current order and each mark themselves published, leaving two.
+    await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`payorder:${v.month}`]);
     // Publishing into a month that has already paid out would rewrite a closed record.
     const locked = await tx.query('select 1 from payouts where month = $1 limit 1', [v.month]);
     if (locked.rows[0]) throw new HttpError(409, `Month ${v.month} is locked: a payout has already been released for it`);

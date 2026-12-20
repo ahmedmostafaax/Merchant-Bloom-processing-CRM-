@@ -13,13 +13,42 @@ const EXAMPLE_SECRETS = new Set([
 
 const PLACEHOLDER = /change[_-]?me|example|placeholder|your[_-]?secret|replace[_-]?me|^secret$|^password$/i;
 
+const ENVIRONMENTS = new Set(['production', 'development', 'test']);
+
+/**
+ * The environment this process is running as. Anything unset or unrecognised counts as production,
+ * so a forgotten NODE_ENV can only ever make the checks stricter, never weaker.
+ */
+export function environment(env = process.env) {
+  const raw = String(env.NODE_ENV || '').trim().toLowerCase();
+  return ENVIRONMENTS.has(raw) ? raw : 'production';
+}
+
+export function isProduction(env = process.env) {
+  return environment(env) === 'production';
+}
+
+/**
+ * The serving entry point refuses to guess. The Secure cookie flag, the secret checks and TLS to the
+ * database all key off NODE_ENV, so a deployment that forgets to set it stops here with a message
+ * that names the variable instead of quietly running with the production protections switched off.
+ */
+export function assertEnvironment(env = process.env) {
+  const raw = String(env.NODE_ENV || '').trim().toLowerCase();
+  if (!ENVIRONMENTS.has(raw)) {
+    const seen = env.NODE_ENV === undefined ? 'nothing' : `"${env.NODE_ENV}"`;
+    throw new Error(`NODE_ENV must be production, development or test (got ${seen}). Refusing to start: Secure cookies, the secret checks and database TLS all key off it.`);
+  }
+  return raw;
+}
+
 /**
  * Production needs 32+ bytes with real variety. Length alone is not enough: 32 "a"s is not a secret.
  * Development and test only need something present, so local work stays easy.
  */
 export function assertStrongSecret(env = process.env) {
   const secret = String(env.SESSION_SECRET || '');
-  const production = env.NODE_ENV === 'production';
+  const production = isProduction(env);
   if (!secret) {
     throw new Error('SESSION_SECRET must be set. Generate one with: openssl rand -base64 48');
   }
@@ -43,7 +72,7 @@ export function assertStrongSecret(env = process.env) {
  */
 export function assertVaultKey(env = process.env) {
   const key = String(env.VAULT_KEY || '');
-  const production = env.NODE_ENV === 'production';
+  const production = isProduction(env);
   if (!key) {
     if (!production) return { ok: true, strength: 'absent' };
     throw new Error('VAULT_KEY must be set in production. Generate one with: openssl rand -base64 32');
@@ -62,6 +91,7 @@ export function assertVaultKey(env = process.env) {
 }
 
 export function assertConfig(env = process.env) {
+  assertEnvironment(env);
   assertStrongSecret(env);
   assertVaultKey(env);
   return { ok: true };

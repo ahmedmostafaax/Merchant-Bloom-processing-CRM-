@@ -82,10 +82,6 @@ install, move, return and replacement events.
 due versus received per processor and month; volume drill-down to the source row; a CPA-oriented export
 that carries no tax ids.
 
-**Mobile layout.** Below 900px the app switches to a top bar with a drawer menu, and every table
-scrolls inside its card with the first column pinned, so no page scrolls sideways; above 900px the
-desktop layout is unchanged.
-
 **Processors.** PayArc wired across all six documented data types (boarding, status, settled volume,
 deposits, chargebacks, residuals), Netevia wired for boarding and status over REST plus its daily SFTP
 exports, Luqra wired for its documented statements. Each adapter declares a capability matrix as data, so
@@ -120,7 +116,7 @@ docs/           schema, deployment, backup/restore, security, runbook, acceptanc
 - PostgreSQL (14 or later; the test harness runs an embedded 19.0 server)
 - Next.js 15.5 with React 19 for the UI
 - `pg` for the database, `ssh2-sftp-client` for SFTP, `fast-xml-parser` for XML exports
-- `node:test` for the test suite, with ESLint (`eslint-config-next`) configured for the web app
+- `node:test` for the test suite, ESLint (`eslint-config-next`) and TypeScript checking enforced in the build
 - No ORM: SQL is written by hand and reviewed in migrations
 
 ## Running it locally
@@ -139,10 +135,12 @@ npm run build
 npm start                     # http://localhost:3000
 ```
 
-For UI work, `npm run dev` runs the API and a Next dev server together.
+For UI work, `npm run dev` runs the API and a Next dev server together. Like `npm start`, it applies
+the migrations before it listens, so a dev server never runs against a stale schema.
 
-Seeded demo accounts all use `SEED_PASSWORD` from the environment (default `Bloom-Demo-2026!`; change it
-before any real use):
+Seeded demo accounts all use `SEED_PASSWORD` from the environment. There is no default: `npm run seed`
+refuses to run without one, and refuses to run against a production database at all unless
+`SEED_ALLOW_IN_PRODUCTION=true` is set deliberately (the synthetic demo deployment is the only case):
 
 | email | role | scope |
 |---|---|---|
@@ -163,17 +161,37 @@ Run the tests with `npm test`. They need a database they may drop and recreate: 
 | `SESSION_SECRET` | signs session cookies; rotating it signs everyone out | required, 32+ bytes of entropy |
 | `VAULT_KEY` | base64 of exactly 32 bytes; encrypts identity, tax and bank files | required |
 | `SIGNATURE_WEBHOOK_SECRET` | shared secret the e-signature callback must send | optional; required if a signature provider posts back |
-| `NODE_ENV` | `production` turns on the strict config checks | required |
+| `NODE_ENV` | `production` turns on the strict config checks | required: `npm start` refuses to boot without it |
 | `PORT` | port to listen on | optional (default 3000) |
 | `PUBLIC_ORIGIN` | the deployed origin, used by the cross-origin check | required behind a proxy or custom domain |
 | `TRUSTED_PROXIES` | comma-separated CIDRs of proxies whose `X-Forwarded-For` is trusted | optional |
 | `DOC_ROOT` | directory the document preview reads | optional (default `./synthetic-documents`) |
-| `SEED_PASSWORD` | password given to seeded demo users | seed only |
-| `PGSSL` | set to `off` to disable TLS to Postgres | optional |
+| `SEED_PASSWORD` | password given to seeded demo users | required by the seed, no default |
+| `PGSSL` | set to `off` to disable TLS to Postgres | local clusters only |
+| `PGSSL_CA_BASE64` | the database CA certificate, base64 of the PEM | only when the provider signs with its own authority |
+| `PGSSL_CA` | path to the database CA certificate (PEM) | alternative to `PGSSL_CA_BASE64` |
 | `PGPOOL_MAX` | connection pool size | optional (default 5) |
 
 Generate the secrets with `openssl rand -base64 48` (session), `openssl rand -hex 32` (webhook) and
 `openssl rand -base64 32` (vault). `docs/SECURITY.md` covers rotation, including `scripts/rotate-vault-key.js`.
+
+### Database TLS
+
+In production the connection to Postgres is verified: an unsigned certificate, an expired one or one
+issued for another hostname fails the connection instead of being accepted. Node's bundled root store
+covers the public authorities that Neon, Render and RDS use, so the common case needs no extra
+configuration. A provider that signs with its own authority needs that certificate in
+`PGSSL_CA_BASE64` (base64 of the PEM) or `PGSSL_CA` (a path).
+
+Check a connection string before a deployment uses it:
+
+```bash
+NODE_ENV=production DATABASE_URL='postgres://...' node scripts/check-db-tls.js
+```
+
+It connects exactly the way the server will and reports whether the connection was encrypted, whether
+the certificate was verified, and what to set when it was not. The pool's own `ssl` option wins over
+`sslmode` in the URL, so the mode is decided in one place (`server/lib/pg-tls.js`).
 
 ## Security
 

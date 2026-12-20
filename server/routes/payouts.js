@@ -3,6 +3,7 @@ import { many, one, withTx } from '../db.js';
 import { requireAuth, requireCapability, HttpError, wrap } from '../http.js';
 import { logAudit } from '../audit.js';
 import { can } from '../rbac.js';
+import { payoutProvider } from '../adapters/payouts/index.js';
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get('/', requireAuth, wrap(async (req, res) => {
     filter = `where p.partner_id = $${params.length}`;
   }
   const rows = await many(
-    `select p.id, p.month, p.amount_cents, p.status, p.released_at, p.idempotency_key,
+    `select p.id, p.month, p.amount_cents, p.status, p.released_at, p.idempotency_key, p.payout_reference,
             pa.name as partner_name, u.email as released_by
        from payouts p join partners pa on pa.id = p.partner_id left join users u on u.id = p.released_by
       ${filter} order by p.released_at desc limit 100`, params,
@@ -72,7 +73,23 @@ router.post('/', requireAuth, requireCapability(can.releasePayout, 'Only the own
       const existingRow = await tx.query('select * from payouts where idempotency_key = $1', [key]);
       return { already_released: true, payout: existingRow.rows[0] };
     }
-    return { already_released: false, payout: p.rows[0], amount_cents: cents };
+
+    // The provider moves the money; the ledger above is ours. Simulated today, so nothing leaves.
+    const released = await payoutProvider.release({
+      partnerId,
+      partnerName: null,
+      month,
+      amountCents: cents,
+      idempotencyKey: key,
+      payoutId: p.rows[0].id,
+    });
+    await tx.query('update payouts set payout_reference = $1 where id = $2', [released.reference, p.rows[0].id]);
+    return {
+      already_released: false,
+      payout: { ...p.rows[0], payout_reference: released.reference },
+      amount_cents: cents,
+      provider: released,
+    };
   });
 
   await logAudit(req, 'payout.released', 'payout', result.payout.id, { after: result.payout });

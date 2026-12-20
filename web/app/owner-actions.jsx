@@ -46,7 +46,7 @@ export default function OwnerActions() {
                 <td className="num">{a.count}</td>
                 <td className="num">{a.amount_cents ? usd(a.amount_cents) : ''}</td>
                 <td><Link className="small" href={a.href}>Open</Link></td>
-                <td><button className="small" disabled={busy} onClick={() => dismiss(a.key)}>Not today</button></td>
+                <td><button className="small" disabled={busy} title="Hides this reminder until tomorrow. The record behind it stays until it is fixed." onClick={() => dismiss(a.key)}>Hide for today</button></td>
               </tr>
             ))}
           </tbody>

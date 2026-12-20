@@ -103,12 +103,21 @@ export default function ExceptionsPage() {
                       {e.status === 'open' && canWrite ? (
                         <>
                           <input
-                            className="small" placeholder="How it was fixed"
+                            className="small"
+                            aria-label={`How the ${String(e.type).replaceAll('_', ' ').toLowerCase()} line for ${e.processor} ${e.mid} was fixed`}
+                            placeholder="How it was fixed (required)"
                             value={note[e.id] || ''}
                             onChange={(ev) => setNote({ ...note, [e.id]: ev.target.value })}
-                            style={{ minWidth: 130 }}
+                            style={{ minWidth: 150 }}
                           />
-                          <button className="small" onClick={() => resolve(e.id)}>Resolve</button>
+                          <button
+                            className="small"
+                            disabled={!(note[e.id] || '').trim()}
+                            title={!(note[e.id] || '').trim() ? 'Write how it was fixed first: the reason is the audit record' : undefined}
+                            onClick={() => resolve(e.id)}
+                          >
+                            Resolve
+                          </button>
                         </>
                       ) : <span className="tag">{stamp(e.resolved_at)}</span>}
                     </div>

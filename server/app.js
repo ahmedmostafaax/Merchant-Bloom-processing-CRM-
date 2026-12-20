@@ -1,9 +1,13 @@
 import express from 'express';
+import { randomUUID } from 'node:crypto';
 import { one } from './db.js';
 import { attachUser, HttpError } from './http.js';
 import { logAudit } from './audit.js';
-import { assertConfig } from './config.js';
+import { assertConfig, environment } from './config.js';
 import { isTrustedProxy, resolveClientIp } from './lib/client-ip.js';
+import { BUILD } from './lib/build-info.js';
+import { logError, logInfo, safePath } from './lib/log.js';
+import { errorHookConfigured, notifyError } from './lib/alerts.js';
 
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/accounts.js';
@@ -43,6 +47,27 @@ export function createApp({ nextHandler = null } = {}) {
   // Only the platform's own proxy may set the client address. A direct caller's X-Forwarded-For is ignored.
   app.set('trust proxy', (ip) => isTrustedProxy(ip));
   app.disable('x-powered-by');
+
+  // One id per request, echoed back and written on every line about it. A caller may supply its own
+  // (a proxy or a support ticket), but only in a shape that cannot forge a log field.
+  app.use((req, res, next) => {
+    const given = String(req.headers['x-request-id'] || '').trim();
+    req.requestId = /^[A-Za-z0-9._-]{8,64}$/.test(given) ? given : randomUUID();
+    res.setHeader('X-Request-Id', req.requestId);
+    const started = process.hrtime.bigint();
+    res.on('finish', () => {
+      logInfo('request', {
+        request_id: req.requestId,
+        method: req.method,
+        path: safePath(req.originalUrl || req.url),
+        status: res.statusCode,
+        ms: Math.round(Number(process.hrtime.bigint() - started) / 1e5) / 10,
+        user_id: req.user?.id || null,
+        ip: req.clientIp || null,
+      });
+    });
+    next();
+  });
   app.use(express.json({ limit: '8mb' }));
   app.use(express.urlencoded({ extended: false, limit: '8mb' }));
   // Baseline response headers. The inline allowances in the CSP are for Next.js hydration and its
@@ -72,13 +97,27 @@ export function createApp({ nextHandler = null } = {}) {
   });
   app.use(attachUser);
 
-  app.get('/healthz', async (_req, res) => {
+  // What a platform health check and a human both need: is the process up, can it reach the
+  // database, and which build is this. A database that cannot answer makes the whole check fail, so a
+  // deploy that broke the connection shows up here rather than as a 500 on the first page load.
+  app.get('/healthz', async (req, res) => {
+    const started = Date.now();
+    const base = {
+      service: BUILD.service,
+      version: BUILD.version,
+      commit: BUILD.commit,
+      environment: environment(),
+      uptime_s: Math.round(process.uptime()),
+      started_at: BUILD.started_at,
+      at: new Date().toISOString(),
+      request_id: req.requestId,
+    };
     try {
       const r = await one('select 1 as ok');
-      res.json({ ok: r.ok === 1, service: 'merchant-bloom', at: new Date().toISOString() });
+      res.json({ ...base, ok: r.ok === 1, db: { ok: r.ok === 1, ms: Date.now() - started } });
     } catch (err) {
-      console.error('health check failed', err.message);
-      res.status(503).json({ ok: false, service: 'merchant-bloom' });
+      logError('health check failed', { request_id: req.requestId, code: err.code || null, error: err.message });
+      res.status(503).json({ ...base, ok: false, db: { ok: false, ms: Date.now() - started, error: err.code || 'unreachable' } });
     }
   });
 
@@ -171,13 +210,34 @@ export function createApp({ nextHandler = null } = {}) {
       [status, message] = PG_STATUS[err.code];
     }
     if (status >= 500) {
-      console.error('request failed', req.method, req.originalUrl, err);
-      if (req.user) await logAudit(req, 'error', null, null, { note: `${req.method} ${req.originalUrl}: ${err.message}` });
+      logError('request failed', {
+        request_id: req.requestId,
+        method: req.method,
+        path: safePath(req.originalUrl),
+        status,
+        user_id: req.user?.id || null,
+        error: err.message,
+        stack: String(err.stack || '').split('\n').slice(0, 6).join(' | '),
+      });
+      if (req.user) await logAudit(req, 'error', null, null, { note: `${req.method} ${safePath(req.originalUrl)}: ${err.message}` });
       // A deliberate HttpError(503, ...) keeps its message so an operator can see the cause; anything
       // unexpected is masked.
       if (!err.expose) message = 'Server error';
+      // Out of band, after the response: the webhook must never hold a request open.
+      if (errorHookConfigured()) {
+        const payload = {
+          service: BUILD.service, version: BUILD.version, commit: BUILD.commit,
+          environment: environment(), request_id: req.requestId, status, method: req.method,
+          path: safePath(req.originalUrl), message: err.message, user_id: req.user?.id || null,
+        };
+        setImmediate(() => { notifyError(payload).catch(() => {}); });
+      }
     }
-    res.status(status).json({ error: message || 'Server error', details: status < 500 ? err.details || undefined : undefined });
+    res.status(status).json({
+      error: message || 'Server error',
+      request_id: req.requestId,
+      details: status < 500 ? err.details || undefined : undefined,
+    });
   });
 
   if (nextHandler) {

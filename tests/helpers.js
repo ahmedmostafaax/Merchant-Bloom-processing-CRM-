@@ -2,6 +2,8 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret-0123456789abcdef';
 process.env.VAULT_KEY = process.env.VAULT_KEY || 'bWVyY2hhbnQtYmxvb20tdGVzdC1rZXktMzJieXRlcyE=';
 process.env.NODE_ENV = 'test';
+// The seed has no default password any more, so the harness supplies one explicitly.
+process.env.SEED_PASSWORD = process.env.SEED_PASSWORD || 'Bloom-Demo-2026!';
 process.env.DOC_ROOT = process.env.DOC_ROOT || './synthetic-documents';
 
 const TABLES = ['payouts', 'holds', 'deposit_applications', 'deposits', 'pay_order_lines', 'pay_order_terms',

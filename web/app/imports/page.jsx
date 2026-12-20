@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { api, stamp } from '../../lib/api';
+import Link from 'next/link';
+import { api, stamp, usd } from '../../lib/api';
 import { Page, Err, Empty, Badge, TableSkeleton, useIncremental, ShowMore } from '../ui';
 
 export default function ImportsPage() {
@@ -154,8 +155,16 @@ export default function ImportsPage() {
           <h2>Result: {result.batch.filename}</h2>
           <p className="small">
             Status <Badge value={result.batch.status} /> · {result.rows.length} row(s) processed
-            {result.summary ? ` · ${JSON.stringify(result.summary)}` : ''}
           </p>
+          {result.summary ? (
+            <div className="row" style={{ gap: 8, marginTop: 4 }}>
+              <span className={`badge ${result.summary.posted ? 'ok' : 'grey'}`}>{result.summary.posted || 0} posted</span>
+              <span className={`badge ${result.summary.duplicates ? 'warn' : 'grey'}`}>{result.summary.duplicates || 0} duplicate</span>
+              <span className={`badge ${result.summary.corrections ? 'info' : 'grey'}`}>{result.summary.corrections || 0} correction</span>
+              <span className={`badge ${result.summary.exceptions ? 'bad' : 'grey'}`}>{result.summary.exceptions || 0} exception</span>
+              {result.summary.gross_cents ? <span className="badge grey">{usd(result.summary.gross_cents)} gross</span> : null}
+            </div>
+          ) : null}
           {result.rows.length ? (
             <div className="table-wrap"><table>
               <thead><tr><th>Row</th><th>Line</th><th>Status</th><th>Message</th></tr></thead>
@@ -168,7 +177,12 @@ export default function ImportsPage() {
                 ))}
               </tbody>
             </table></div>
-          ) : <Empty>Nothing was added by this file.</Empty>}
+          ) : <Empty>Nothing was added by this file. Every row matched a line that is already posted, so the month is unchanged.</Empty>}
+          {result.summary && result.summary.exceptions ? (
+            <p className="small" style={{ marginTop: 8 }}>
+              <Link href="/exceptions">{result.summary.exceptions} line(s) need a decision: open the exception queue →</Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
 

@@ -31,10 +31,10 @@ export default function Dashboard() {
       sub={`Signed in as ${data.role}. Every figure below is limited to what your role may see.`}
     >
       <div className="grid cols-4">
-        <Stat label="Processing accounts" value={data.accounts.total} hint={`${data.accounts.unassigned} without a partner`} />
-        <Stat label="Open exceptions" value={data.exceptions.open_count} hint={`${usd(data.exceptions.unresolved_cents)} unresolved, not allocated`} />
-        <Stat label="Imports" value={data.imports.restricted ? '—' : data.imports.total} hint={data.imports.restricted ? 'staff only' : `${data.imports.posted} posted · ${data.imports.duplicates} duplicate files refused`} />
-        <Stat label="Holds open" value={data.holds.restricted ? '—' : data.holds.open_count} hint={data.holds.restricted ? 'staff only' : `${usd(data.holds.held_cents)} on hold`} />
+        <Stat label="Processing accounts" value={data.accounts.total} hint={`${data.accounts.unassigned} without a partner`} href="/accounts" />
+        <Stat label="Open exceptions" value={data.exceptions.open_count} hint={`${usd(data.exceptions.unresolved_cents)} unresolved, not allocated`} href="/exceptions" />
+        <Stat label="Imports" value={data.imports.restricted ? '—' : data.imports.total} hint={data.imports.restricted ? 'staff only' : `${data.imports.posted} posted · ${data.imports.duplicates} duplicate files refused`} href="/imports" />
+        <Stat label="Holds open" value={data.holds.restricted ? '—' : data.holds.open_count} hint={data.holds.restricted ? 'staff only' : `${usd(data.holds.held_cents)} on hold`} href="/deposits" />
       </div>
 
       <div style={{ marginTop: 16 }}>

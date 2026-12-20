@@ -27,7 +27,9 @@ Environment variables:
 | `SESSION_SECRET` | 32+ random characters (`openssl rand -base64 32`) |
 | `NODE_ENV` | `production` |
 | `DOC_ROOT` | `./synthetic-documents` |
-| `SEED_PASSWORD` | the demo password you want the seed to use |
+| `SEED_PASSWORD` | **required by the seed**: the demo password you choose, 12+ characters, no default |
+| `SEED_ALLOW_IN_PRODUCTION` | `true` only while seeding the synthetic demo on a production database |
+| `PGSSL_CA_BASE64` | only if the database provider signs with its own authority: base64 of its PEM certificate |
 
 ## 3. First deploy
 
@@ -36,7 +38,7 @@ Render shell (Dashboard > service > Shell):
 
 ```bash
 npm run migrate
-npm run seed -- --reset     # only on a fresh database
+SEED_ALLOW_IN_PRODUCTION=true SEED_PASSWORD='choose-one-here' npm run seed -- --reset   # fresh database only
 ```
 
 After that, redeploys are just a push. `npm run migrate` is idempotent and safe to run on every deploy

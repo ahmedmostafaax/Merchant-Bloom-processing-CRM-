@@ -2,12 +2,16 @@ import express from 'express';
 import { one, many } from '../db.js';
 import { HttpError, requireAuth } from '../http.js';
 import {
-  verifyPassword, signSession, sessionCookie, clearSessionCookie, verifyTotp, totpMatchCounter,
+  verifyPassword, hashPassword, signSession, sessionCookie, clearSessionCookie, verifyTotp, totpMatchCounter,
   generateTotpSecret, totpCode,
 } from '../auth.js';
 import { logAudit } from '../audit.js';
 
 const router = express.Router();
+
+// An email that does not exist must cost the same as one that does: the hash is verified against this
+// value instead of being skipped, so the response time does not reveal which addresses have accounts.
+const UNKNOWN_EMAIL_HASH = hashPassword('unknown-email-timing-equaliser');
 
 // Per-account and per-network limits on *wrong* guesses. A correct password is never blocked by a
 // counter, so an attacker cannot lock the owner out of their own account by guessing at it.
@@ -16,19 +20,20 @@ const MAX_IP_FAILS = 30;
 // A budget across every bucket, so changing a header cannot mint fresh allowance.
 const MAX_TOTAL_FAILS = 200;
 const WINDOW_MIN = 15;
-const globalFails = [];
 
-function recordGlobalFailure() {
-  const cutoff = Date.now() - WINDOW_MIN * 60 * 1000;
-  while (globalFails.length && globalFails[0] < cutoff) globalFails.shift();
-  globalFails.push(Date.now());
-  return globalFails.length;
-}
-
-function globalFailureCount() {
-  const cutoff = Date.now() - WINDOW_MIN * 60 * 1000;
-  while (globalFails.length && globalFails[0] < cutoff) globalFails.shift();
-  return globalFails.length;
+/**
+ * The budget across every bucket, so changing a header cannot mint fresh allowance. It is counted
+ * from the login_attempts table rather than from an array in this process: with two instances an
+ * in-memory counter would hand an attacker the allowance twice, and a restart would hand it over
+ * again.
+ */
+async function globalFailureCount() {
+  const row = await one(
+    `select count(*)::int as n from login_attempts
+      where ok = false and at > now() - ($1 || ' minutes')::interval`,
+    [WINDOW_MIN],
+  );
+  return row.n;
 }
 
 async function recordFailure(email, ip, reason) {
@@ -61,10 +66,10 @@ router.post('/login', async (req, res, next) => {
         where lower(u.email) = $1`,
       [email],
     );
-    const okPassword = user ? verifyPassword(password, user.password_hash) : false;
+    const okPassword = verifyPassword(password, user ? user.password_hash : UNKNOWN_EMAIL_HASH);
 
     if (!okPassword) {
-      if (globalFailureCount() >= MAX_TOTAL_FAILS) {
+      if (await globalFailureCount() >= MAX_TOTAL_FAILS) {
         throw new HttpError(429, 'Too many failed sign-in attempts on this server. Try again in 15 minutes.');
       }
       if (ipFails.n >= MAX_IP_FAILS) {
@@ -73,7 +78,6 @@ router.post('/login', async (req, res, next) => {
       if (accountFails.n >= MAX_FAILS) {
         throw new HttpError(429, 'Too many failed sign-in attempts for this account. Try again in 15 minutes.');
       }
-      recordGlobalFailure();
       await recordFailure(email, req.clientIp, user ? 'bad password' : 'unknown email');
       throw new HttpError(401, 'Email or password is incorrect');
     }
@@ -87,7 +91,6 @@ router.post('/login', async (req, res, next) => {
       if (!totp) throw new HttpError(401, 'mfa_required', { mfa: true });
       const counter = totpMatchCounter(user.mfa_secret, totp);
       if (counter === null) {
-        recordGlobalFailure();
         await recordFailure(email, req.clientIp, 'bad mfa code');
         throw new HttpError(401, 'Authenticator code is not valid', { mfa: true });
       }

@@ -3,6 +3,7 @@ import express from 'express';
 import { many, one } from '../db.js';
 import { HttpError, requireAuth, requireCapability, wrap } from '../http.js';
 import { logAudit } from '../audit.js';
+import { mailer } from '../adapters/email/index.js';
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -11,28 +12,37 @@ const canWrite = (u) => u.role === 'OWNER' || u.role === 'EDITOR';
 const DEFAULT_SCOPES = { merchant: ['statements'], partner_lead: ['lead_submit'] };
 
 // The lead form is the one public write in the app, so it gets its own small limiter per link and IP.
-const leadHits = new Map();
+// It is counted in Postgres: an in-memory counter would give a second instance its own allowance and
+// forget everything on restart.
 const LEAD_MAX = 5;
 const LEAD_WINDOW_MS = 10 * 60 * 1000;
 
-function bucket(key, max) {
-  const now = Date.now();
-  const recent = (leadHits.get(key) || []).filter((t) => now - t < LEAD_WINDOW_MS);
-  recent.push(now);
-  leadHits.set(key, recent);
-  if (leadHits.size > 500) {
-    for (const [k, times] of leadHits) if (!times.some((t) => now - t < LEAD_WINDOW_MS)) leadHits.delete(k);
-  }
-  return recent.length > max;
+/**
+ * Count the window, record this hit and prune what has aged out, in one statement. The count is taken
+ * from the snapshot before the insert, so it is the number of hits before this one.
+ */
+async function overBucket(key, max) {
+  const row = await one(
+    `with prior as (
+       select count(*)::int as n from rate_limit_hits
+        where bucket = $1 and at > now() - ($2 || ' seconds')::interval
+     ), hit as (
+       insert into rate_limit_hits (bucket) values ($1) returning 1
+     ), pruned as (
+       delete from rate_limit_hits where at < now() - interval '1 hour' returning 1
+     )
+     select prior.n as n from prior`,
+    [key, Math.round(LEAD_WINDOW_MS / 1000)],
+  );
+  return row.n + 1 > max;
 }
 
 // Three buckets: this link and address, this link overall, and the server overall. Rotating a header
 // or moving between links cannot mint fresh allowance, because the address comes from the socket.
-function overLeadLimit(linkId, clientIp) {
-  const perLinkIp = bucket(`ip:${linkId}:${clientIp}`, LEAD_MAX);
-  const perLink = bucket(`link:${linkId}`, LEAD_MAX * 4);
-  const global = bucket('all', LEAD_MAX * 12);
-  return perLinkIp || perLink || global;
+async function overLeadLimit(linkId, clientIp) {
+  if (await overBucket(`ip:${linkId}:${clientIp}`, LEAD_MAX)) return true;
+  if (await overBucket(`link:${linkId}`, LEAD_MAX * 4)) return true;
+  return overBucket('all', LEAD_MAX * 12);
 }
 
 async function loadLink(token) {
@@ -112,7 +122,21 @@ router.post('/', requireAuth, requireCapability(canWrite, 'Only staff can create
     [token, b.kind, b.business_id || null, b.partner_id || null, scopes, String(days), req.user.id],
   );
   await logAudit(req, 'portal.created', 'portal_link', row.id, { note: `${b.kind} ${scopes.join('+')}` });
-  res.status(201).json({ link: row, url_path: `/portal/${row.token}` });
+
+  // Sending the link is a convenience, never a condition: the link exists whether or not an email
+  // transport is configured. With the default no-op transport this reports why it did not send.
+  const notify = String(b.notify_email || '').trim();
+  let notification = null;
+  if (notify) {
+    const origin = String(process.env.PUBLIC_ORIGIN || '').replace(/\/+$/, '');
+    notification = await mailer.send({
+      to: notify,
+      subject: 'Your Merchant Bloom statements link',
+      text: `This link shows your own statements and nothing else:\n${origin}/portal/${row.token}\nIt stops working on ${String(row.expires_at).slice(0, 10)}.`,
+    });
+    await logAudit(req, 'portal.link_emailed', 'portal_link', row.id, { note: notification.sent ? 'sent' : notification.reason });
+  }
+  res.status(201).json({ link: row, url_path: `/portal/${row.token}`, ...(notification ? { email: notification } : {}) });
 }));
 
 router.post('/:id/revoke', requireAuth, requireCapability(canWrite, 'Only staff can revoke a portal link'), wrap(async (req, res) => {
@@ -176,7 +200,7 @@ publicRouter.get('/:token/documents', wrap(async (req, res) => {
 publicRouter.post('/:token/leads', wrap(async (req, res) => {
   const link = await loadLink(req.params.token);
   if (link.kind !== 'partner_lead' || !hasScope(link, 'lead_submit')) throw new HttpError(403, 'This link cannot submit leads');
-  if (overLeadLimit(link.id, req.clientIp)) throw new HttpError(429, 'Too many leads from this link in a short time. Try again later.');
+  if (await overLeadLimit(link.id, req.clientIp)) throw new HttpError(429, 'Too many leads from this link in a short time. Try again later.');
   const b = req.body || {};
   const name = String(b.business_name || '').trim();
   if (!name) throw new HttpError(400, 'business_name is required');

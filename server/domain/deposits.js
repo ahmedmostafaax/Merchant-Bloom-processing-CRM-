@@ -73,6 +73,13 @@ export async function applyDeposit(user, depositId) {
     const deposit = d.rows[0];
     if (!deposit) throw new HttpError(404, 'Deposit not found');
 
+    // Two deposits for the same processor and month applied at the same moment must not each raise
+    // their own SHORTFALL hold: both would read "no open hold" and both would insert one. A
+    // transaction-scoped lock on the processor/month pair serialises them, so the second sees the
+    // first's hold and updates it. Locking the holds rows cannot do this - when no hold exists yet
+    // there is no row to lock, and two transactions would still both find nothing.
+    await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`deposit:${deposit.processor}:${deposit.month}`]);
+
     const expected = await expectedCents(tx, deposit.processor, deposit.month);
     if (deposit.status === 'applied') {
       const applied = await appliedCents(tx, deposit.processor, deposit.month);

@@ -3,6 +3,7 @@ import { many, one } from '../db.js';
 import { requireAuth, requireCapability, HttpError, wrap } from '../http.js';
 import { logAudit } from '../audit.js';
 import { can, isStaff } from '../rbac.js';
+import { storage } from '../adapters/storage/index.js';
 
 /** Staff see every document. A partner sees only documents attached to its own accounts. */
 function documentVisibilitySql(user, params, alias = 'd') {
@@ -11,11 +12,8 @@ function documentVisibilitySql(user, params, alias = 'd') {
   const i = params.length;
   return `exists (select 1 from assignments a where a.processing_account_id = ${alias}.processing_account_id and a.partner_id = $${i} and a.effective_to is null)`;
 }
-import fs from 'node:fs/promises';
-import path from 'node:path';
 
 const router = express.Router();
-const DOC_ROOT = process.env.DOC_ROOT || path.resolve(process.cwd(), 'synthetic-documents');
 
 router.get('/', requireAuth, requireCapability(can.viewDocuments, 'Your role cannot open documents'), wrap(async (req, res) => {
   const params = [];
@@ -42,13 +40,10 @@ router.get('/:id', requireAuth, requireCapability(can.viewDocuments, 'Your role 
   );
   if (!doc) throw new HttpError(404, 'Document not found');
 
-  const filePath = path.join(DOC_ROOT, path.basename(doc.storage_key));
-  let body = null;
-  try {
-    body = await fs.readFile(filePath, 'utf8');
-  } catch {
-    body = null;
-  }
+  // Where the file lives is the storage adapter's business: local disk today, a bucket when one is
+  // configured. A missing object is not an error, it is an empty preview.
+  const stored = await storage.get(doc.storage_key);
+  const body = stored ? stored.body : null;
   await logAudit(req, 'document.viewed', 'document', doc.id);
   res.json({
     document: { id: doc.id, name: doc.name, mime_type: doc.mime_type, business_name: doc.business_name },

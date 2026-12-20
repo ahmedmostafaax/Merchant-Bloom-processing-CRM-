@@ -1,13 +1,16 @@
 import next from 'next';
-import { assertStrongSecret } from './config.js';
+import { assertEnvironment, assertStrongSecret } from './config.js';
 import { createApp } from './app.js';
 import { pool } from './db.js';
 import { migrate } from '../scripts/migrate.js';
 
+// NODE_ENV is not guessed here: a deployment that forgot it must stop, not come up with the
+// production protections off.
+const mode = assertEnvironment();
 assertStrongSecret();
 
 const port = Number(process.env.PORT || 3000);
-const dev = process.env.NODE_ENV !== 'production';
+const dev = mode !== 'production';
 
 // Schema first: a fresh database self-migrates on boot, an existing one is a no-op.
 await migrate({ silent: true });
@@ -24,7 +27,7 @@ await nextApp.prepare();
 const app = createApp({ nextHandler: (req, res) => handle(req, res) });
 
 const server = app.listen(port, () => {
-  console.log(`Merchant Bloom CRM listening on ${port} (${dev ? 'dev' : 'production'})`);
+  console.log(`Merchant Bloom CRM listening on ${port} (${mode})`);
 });
 
 async function shutdown(signal) {

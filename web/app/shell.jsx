@@ -108,6 +108,8 @@ export default function Shell({ children }) {
   const isStaff = isOwner || me?.role === 'EDITOR';
   return (
     <div className={`shell${navOpen ? ' nav-open' : ''}`}>
+      {/* Keyboard: skip the twelve-item nav and land in the content. */}
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <button className="menu-btn" onClick={() => setNavOpen((open) => !open)} aria-expanded={navOpen} aria-label="Menu">
           <span className="menu-icon" aria-hidden="true">{navOpen ? '✕' : '☰'}</span>
@@ -143,7 +145,7 @@ export default function Shell({ children }) {
           </div>
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main" id="main" tabIndex={-1}>{children}</main>
     </div>
   );
 }

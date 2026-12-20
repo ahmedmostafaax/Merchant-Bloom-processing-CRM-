@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { sslConfig } from './lib/pg-tls.js';
 
 const { Pool } = pg;
 
@@ -8,10 +9,12 @@ pg.types.setTypeParser(1082, (v) => v);
 // bigint counts arrive as strings from pg; money is handled in Number only where safe.
 
 // A single pool per process. DATABASE_URL must be set (Render/Neon inject it).
+// TLS is decided in one place (lib/pg-tls.js): verified in production, plain TCP locally, and the
+// connection string's own sslmode is not consulted because this ssl option always wins.
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: Number(process.env.PGPOOL_MAX || 5),
-  ssl: process.env.PGSSL === 'off' ? false : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false),
+  ssl: sslConfig(),
 });
 
 export function query(text, params) {
@@ -40,6 +43,22 @@ export async function withTx(fn) {
     try { await client.query('ROLLBACK'); } catch { /* ignore */ }
     throw err;
   } finally {
+    client.release();
+  }
+}
+
+/**
+ * Run fn() while holding a Postgres advisory lock. Two instances that reach the same moment - both
+ * booting, both seeding, both publishing - take turns instead of interleaving. Session-scoped, so it
+ * is released in the finally even when fn throws.
+ */
+export async function withAdvisoryLock(name, fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('select pg_advisory_lock(hashtextextended($1, 0))', [name]);
+    return await fn();
+  } finally {
+    try { await client.query('select pg_advisory_unlock(hashtextextended($1, 0))', [name]); } catch { /* connection already gone */ }
     client.release();
   }
 }

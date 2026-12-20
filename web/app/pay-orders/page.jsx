@@ -20,8 +20,10 @@ export default function PayOrdersPage() {
   const [me, setMe] = useState(null);
   const [calc, setCalc] = useState({ gross: '1000.00', tier1: '40', tier2: '25' });
   const [calcOut, setCalcOut] = useState(null);
+  const [confirming, setConfirming] = useState(null);
 
   async function load() {
+    setConfirming(null);
     try { setVersions((await api(`/api/pay-orders?month=${encodeURIComponent(month)}`)).versions); } catch (err) { setError(err.message); }
   }
   useEffect(() => {
@@ -47,6 +49,7 @@ export default function PayOrdersPage() {
     try {
       await api(`/api/pay-orders/${id}/publish`, { body: {} });
       setMsg('Published. The previous version was superseded and kept.');
+      setConfirming(null);
       await load();
     } catch (err) { setError(err.message); }
     finally { setBusy(''); }
@@ -102,7 +105,27 @@ export default function PayOrdersPage() {
 
       <div className="card">
         <h2>Versions for {month}</h2>
-        {!versions ? <TableSkeleton /> : versions.length === 0 ? <Empty>No pay order for this month yet.</Empty> : (
+        {confirming ? (
+          <div className="notice warn" role="alertdialog" aria-label={`Confirm publishing version ${confirming.version}`}>
+            <strong>Publish v{confirming.version} for {month}?</strong>
+            <div className="small" style={{ marginTop: 4 }}>
+              {usd(confirming.partner_total_cents)} to partners and {usd(confirming.house_total_cents)} to the house,
+              effective {new Date().toISOString().slice(0, 10)}.
+              {versions?.some((v) => v.status === 'published')
+                ? ' The version published now is superseded and kept.'
+                : ' Nothing is published for this month yet.'}
+            </div>
+            <div className="row" style={{ marginTop: 8, gap: 8 }}>
+              <div className="tight">
+                <button className="primary" onClick={() => publish(confirming.id)} disabled={Boolean(busy)}>
+                  {busy === `publish:${confirming.id}` ? <Spinner /> : null}Yes, publish v{confirming.version}
+                </button>
+              </div>
+              <div className="tight"><button onClick={() => setConfirming(null)} disabled={Boolean(busy)}>Cancel</button></div>
+            </div>
+          </div>
+        ) : null}
+        {!versions ? <TableSkeleton /> : versions.length === 0 ? <Empty>No pay order for {month} yet. Build a draft from the posted lines above; nothing is published until you say so.</Empty> : (
           <div className="table-wrap"><table>
             <thead><tr><th>Version</th><th>Status</th><th className="num">Basis</th><th className="num">Partners</th><th className="num">House</th><th>Effective</th><th></th></tr></thead>
             <tbody>
@@ -116,7 +139,7 @@ export default function PayOrdersPage() {
                   <td className="small">{v.effective_from || '-'} → {v.effective_to || 'now'}</td>
                   <td>
                     <button className="small" onClick={() => openVersion(v.id)}>Lines</button>{' '}
-                    {isOwner && v.status === 'draft' ? <button className="small primary" onClick={() => publish(v.id)}>Publish</button> : null}
+                    {isOwner && v.status === 'draft' ? <button className="small primary" onClick={() => setConfirming(v)}>Publish</button> : null}
                   </td>
                 </tr>
               ))}

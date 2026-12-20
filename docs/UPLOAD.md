@@ -42,16 +42,23 @@ No git tools needed. Everything below happens in the browser.
 | `VAULT_KEY` | **required in production**: base64 of exactly 32 bytes (`openssl rand -base64 32`); encrypts identity, tax and bank files. The service refuses to boot without it |
 | `SIGNATURE_WEBHOOK_SECRET` | optional; the shared secret the e-signature provider must send |
 | `DOC_ROOT` | `./synthetic-documents` |
-| `SEED_DEMO` | `true` for the first deploy only |
-| `SEED_PASSWORD` | the demo password you want (`Bloom-Demo-2026!` if you keep the docs as written) |
+| `SEED_DEMO` | `true` for the first deploy only, together with `SEED_ALLOW_IN_PRODUCTION=true` |
+| `SEED_PASSWORD` | **required**: the demo password you choose, 12+ characters. There is no default |
+| `SEED_ALLOW_IN_PRODUCTION` | `true` for the first deploy only; the seed refuses to run on a production database without it |
 
 4. **Create Web Service**. The first build takes a few minutes: it installs, builds Next.js, then
    starts. The start command applies the migrations itself, and `SEED_DEMO=true` loads the synthetic
-   demo the first time the database is empty.
+   demo the first time the database is empty. The seed has no default password: it runs only with the
+   `SEED_PASSWORD` you set above, and only on a production database when
+   `SEED_ALLOW_IN_PRODUCTION=true` is set as well.
 5. When it is live, open the URL, sign in with `owner@merchantbloom.test` and the password above.
    Merchant and partner portal links use the same public URL (`https://<your-service>.onrender.com/portal/<token>`),
    so nothing extra has to be configured for them.
-6. Now set `SEED_DEMO` to `false` (or delete it) so a later restart never re-seeds.
+6. Now remove `SEED_DEMO`, `SEED_ALLOW_IN_PRODUCTION` and `SEED_PASSWORD` (or set the first two to
+   `false`) so a later restart never re-seeds.
+7. If the app refuses to start with a database certificate error, the provider signs with its own
+   authority: set `PGSSL_CA_BASE64` to the base64 of its PEM certificate. Check before you deploy
+   with `NODE_ENV=production DATABASE_URL='...' node scripts/check-db-tls.js`.
 
 ## 4. After that
 
