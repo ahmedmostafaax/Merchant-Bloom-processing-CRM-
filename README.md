@@ -82,6 +82,10 @@ install, move, return and replacement events.
 due versus received per processor and month; volume drill-down to the source row; a CPA-oriented export
 that carries no tax ids.
 
+**Mobile layout.** Below 900px the app switches to a top bar with a drawer menu, and every table
+scrolls inside its card with the first column pinned, so no page scrolls sideways; above 900px the
+desktop layout is unchanged.
+
 **Processors.** PayArc wired across all six documented data types (boarding, status, settled volume,
 deposits, chargebacks, residuals), Netevia wired for boarding and status over REST plus its daily SFTP
 exports, Luqra wired for its documented statements. Each adapter declares a capability matrix as data, so
@@ -116,7 +120,7 @@ docs/           schema, deployment, backup/restore, security, runbook, acceptanc
 - PostgreSQL (14 or later; the test harness runs an embedded 19.0 server)
 - Next.js 15.5 with React 19 for the UI
 - `pg` for the database, `ssh2-sftp-client` for SFTP, `fast-xml-parser` for XML exports
-- `node:test` for the test suite, ESLint (`eslint-config-next`) and TypeScript checking enforced in the build
+- `node:test` for the test suite, with ESLint (`eslint-config-next`) configured for the web app
 - No ORM: SQL is written by hand and reviewed in migrations
 
 ## Running it locally
